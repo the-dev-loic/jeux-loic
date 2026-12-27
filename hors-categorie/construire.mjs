@@ -1,0 +1,13 @@
+// Construit la version prête à jouer (index.html, jeu.js, jeu.css) à partir de source/. Usage : npm install, puis npm run construire
+import { build } from 'esbuild'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const ICI = path.dirname(fileURLToPath(import.meta.url)), SRC = path.join(ICI, process.env.HC_SOURCE || 'source'), OUT = process.env.HC_SORTIE || ICI, alias = { three: path.join(SRC, 'vendor/three.module.min.js') }, commun = { bundle: true, minify: true, legalComments: 'none', charset: 'utf8', target: 'es2021', logLevel: 'warning', alias };
+// l'atelier du son tourne dans un Worker : on l'embarque comme texte pour qu'il marche aussi depuis le disque
+const atelier = (await build({ ...commun, entryPoints: [path.join(SRC, 'src/audio/atelier.js')], format: 'iife', write: false, logOverride: { 'empty-import-meta': 'silent' } })).outputFiles[0].text;
+await build({ ...commun, stdin: { contents: "import './src/ui/boot.js'; import './src/main.js';", resolveDir: SRC, sourcefile: 'entree.js' }, format: 'iife', outfile: path.join(OUT, 'jeu.js'), banner: { js: `/* Hors Catégorie. Contient three.js (licence MIT), voir licences.txt */\nglobalThis.__ATELIER=${JSON.stringify(atelier)};` }, logOverride: { 'empty-import-meta': 'silent' } });
+await build({ ...commun, entryPoints: [path.join(SRC, 'src/ui/ui.css')], loader: { '.woff2': 'dataurl' }, outfile: path.join(OUT, 'jeu.css') });
+let h = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8'); const ote = (re) => { if (!re.test(h)) throw new Error('index.html a changé : ' + re); h = h.replace(re, ''); };
+ote(/<link rel="preload"[^>]*>\s*<link rel="preload"[^>]*>\s*/); ote(/<script type="importmap">.*?<\/script>\s*/s); ote(/<script type="module" src="\.\/src\/ui\/boot\.js"><\/script>\s*/); h = h.replace(/<link rel="stylesheet" href="\.\/src\/ui\/ui\.css">/, '<link rel="stylesheet" href="jeu.css">').replace(/<script type="module" src="\.\/src\/main\.js"><\/script>/, '<script src="jeu.js"></script>');
+fs.writeFileSync(path.join(OUT, 'index.html'), h);
+// la même chose en un seul fichier, à copier sur un téléphone
+const lu = (f) => fs.readFileSync(path.join(OUT, f), 'utf8'), js = lu('jeu.js').replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--'); fs.writeFileSync(path.join(OUT, 'hors-categorie-telephone.html'), h.replace('<link rel="stylesheet" href="jeu.css">', () => `<style>${lu('jeu.css')}</style>`).replace('<script src="jeu.js"></script>', () => `<script>${js}</script>`));
+for (const f of ['index.html', 'jeu.js', 'jeu.css', 'hors-categorie-telephone.html']) console.log(f.padEnd(12), Math.round(fs.statSync(path.join(OUT, f)).size / 1024) + ' Ko');

@@ -1,0 +1,16 @@
+{
+  "name": "hors-categorie",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "jouer": "node serveur.mjs",
+    "dev": "node serveur.mjs source",
+    "construire": "node construire.mjs",
+    "preuve": "node source/tools/preuve.mjs",
+    "calibrer": "node source/tools/calibre.mjs --ecrire",
+    "essais-reseau": "node source/src/net/test/essais.mjs",
+    "essais-defis": "node source/src/defis/test.mjs"
+  },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
