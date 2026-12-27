@@ -65,6 +65,11 @@ const PERC = { // [durée, (x, r) => …]
 
 /* ---------- guitares en accord et étage hardstyle : (note grave, hasard) → son(s) à SRB, ou SR pour les frappes ---------- */
 const deuxPrises = (f) => [f(0), f(1)];                       // la même partie jouée deux fois, une à gauche, une à droite
+function gabber(midi, r, { tenue, chute = 0.1, etages, milieu, bande = 1100, plonge = 14, clac = 1 }) {
+  const s2 = SR * 2, f = hz(midi), x = vide(tenue + chute + 0.02, s2); let p = 0; for (let i = 0; i < x.length; i++) { const t = i / s2; p += f * (1 + 3 * Math.exp(-t / 0.035) + plonge * Math.exp(-t / 0.006)) / s2; x[i] = Math.sin(TAU * p) * Math.min(1, t / 0.0005) * (t < tenue ? 1 : Math.max(0, 1 - (t - tenue) / chute)); } bruit(x, s2, 0, 0.014, clac, { f: 3400, a: 0.0002 }, r);
+  for (const g of etages) { const [y, z] = [['bande', bande, 0.5], ['bas', f * 2.4, 0.9]].map(([k, h, q]) => filtre(Float32Array.from(x), s2, k, h, q)); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(g * (0.35 * x[i] + milieu * y[i] + 0.8 * z[i]) + 0.2) - Math.tanh(0.2); }
+  filtre(x, s2, 'bas', 6500, 0.7); filtre(x, s2, 'haut', 30, 0.7); return norme(fin(Float32Array.from({ length: x.length >> 1 }, (_, i) => x[2 * i]), SR, 0.02), SR);
+}
 const ACCORDS = {
   /** Accord de puissance (fondamentale, quinte, octave) tenu dans l'ampli saturé. */
   power: (midi, r) => deuxPrises((c) => { const x = vide(3.3, SRB * 2); [0, 7, 12].forEach((h, i) => modes(x, SRB * 2, i * 0.005 + 0.004 * r(), corde(hz(midi + h) * cents(r.entre(-4, 4)), 14, 5.5 - i, r.entre(0.12, 0.2), 1, 0.1, (f) => 1 / (1 + (f / 2800) ** 2), 5e-5).map(([f, a, t]) => [f, a, t, r() * TAU]), i ? 0.75 : 1)); bruit(x, SRB * 2, 0, 0.02, 0.5, { f: 2200 }, r); return norme(fin(ampli(x, SRB, 8, { serre: 240, grave: 75, presence: c ? 3000 : 2400, eclat: 1.9 }), SRB, 0.4), SRB); }),
@@ -80,12 +85,10 @@ const ACCORDS = {
     const s2 = SR * 2, f = hz(midi), x = vide(0.36, s2); let p = 0; for (let i = 0; i < x.length; i++) { const t = i / s2; p += f * (1 + 2.4 * Math.exp(-t / 0.028) + 15 * Math.exp(-t / 0.005)) / s2; x[i] = Math.sin(TAU * p) * Math.min(1, t / 0.0006) * (t < 0.17 ? 1 - 0.5 * t : Math.max(0, 1 - (t - 0.17) / 0.17) ** 1.6 * 0.915); } bruit(x, s2, 0, 0.012, 0.8, { f: 3600, a: 0.0002 }, r);
     for (let i = 0; i < x.length; i++) x[i] = Math.tanh(6 * x[i] + 0.25) - Math.tanh(0.25); const [y, w, z] = [['bande', 420, 0.6], ['bande', 2600, 0.7], ['bas', f * 1.9, 0.9]].map(([k, h, q]) => filtre(Float32Array.from(x), s2, k, h, q)); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(1.8 * (0.15 * x[i] + 0.7 * y[i] + 2.6 * w[i] + 1.35 * z[i])); filtre(x, s2, 'bas', 8000, 0.7); return norme(fin(Float32Array.from({ length: x.length >> 1 }, (_, i) => x[2 * i]), SR, 0.03), SR);
   },
-  /** Kick gabber : une boîte à rythmes écrasée par trois saturations ; la queue, accordée, hurle jusqu'au coup suivant. */
-  gab: (midi, r) => {
-    const s2 = SR * 2, f = hz(midi), x = vide(0.36, s2); let p = 0; for (let i = 0; i < x.length; i++) { const t = i / s2; p += f * (1 + 3 * Math.exp(-t / 0.035) + 14 * Math.exp(-t / 0.006)) / s2; x[i] = Math.sin(TAU * p) * Math.min(1, t / 0.0005) * (t < 0.24 ? 1 : Math.max(0, 1 - (t - 0.24) / 0.1)); } bruit(x, s2, 0, 0.014, 1, { f: 3400, a: 0.0002 }, r);
-    for (const g of [12, 5, 3]) { const [y, z] = [['bande', 1100, 0.5], ['bas', f * 2.4, 0.9]].map(([k, h, q]) => filtre(Float32Array.from(x), s2, k, h, q)); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(g * (0.35 * x[i] + 0.75 * y[i] + 0.8 * z[i]) + 0.2) - Math.tanh(0.2); }
-    filtre(x, s2, 'bas', 6500, 0.7); filtre(x, s2, 'haut', 30, 0.7); return norme(fin(Float32Array.from({ length: x.length >> 1 }, (_, i) => x[2 * i]), SR, 0.03), SR);
-  },
+  /** Kicks gabber : une boîte à rythmes écrasée en série. gab hurle jusqu'au coup suivant ; gabsec claque et s'arrête ; gabrond garde du coffre et peu d'aigu. */
+  gab: (midi, r) => gabber(midi, r, { tenue: 0.24, etages: [12, 5, 3], milieu: 0.75 }),
+  gabsec: (midi, r) => gabber(midi, r, { tenue: 0.07, chute: 0.05, etages: [9, 5], milieu: 1.3, bande: 1700, plonge: 22, clac: 2 }),
+  gabrond: (midi, r) => gabber(midi, r, { tenue: 0.2, chute: 0.14, etages: [4], milieu: 0.25, clac: 0.7 }),
   /** Hoover : dents de scie désaccordées avec leur octave grave, qui montent en glissant et tournoient. */
   hoover: (midi, r) => deuxPrises((c) => {
     const s2 = SRB * 2, x = vide(1.15, s2), f = hz(midi); for (const [h, d, a] of [[0, -14, 1], [0, 13, 1], [0, 1, 0.8], [-12, -6, 0.9], [-12, 8, 0.7], [7, 4, 0.35]]) { let p = r(); const q = r() * TAU, e = cents(d) * 2 ** (h / 12); for (let i = 0; i < x.length; i++) { const t = i / s2, w = f * e * 2 ** ((-5 * Math.exp(-t / 0.045) + 0.13 * Math.sin(TAU * 5.6 * t + q + c)) / 12) / s2; p += w; p -= Math.floor(p); let z = 2 * p - 1; if (p < w) { const u = p / w; z -= u + u - u * u - 1; } else if (p > 1 - w) { const u = (p - 1) / w; z -= u * u + u + u + 1; } x[i] += a * z; } }
@@ -111,7 +114,7 @@ const ACCORDS = {
     const y = ampli(x, SRB, 8, { serre: 60, grave: 40, haut: 3600, presence: 1100, eclat: 1.6, biais: 0.3 }); for (let i = 0; i < y.length; i++) { const t = i / SRB; y[i] *= Math.min(1, t / 0.012) * (0.45 + 0.55 * Math.min(1, t / 0.13)) * (t < 0.175 ? 1 : Math.max(0, 1 - (t - 0.175) / 0.02)); } return norme(y, SRB);
   },
 };
-const accord = (nom, a, r) => ({ x: ACCORDS[nom](+a, r), sr: /^(dur|tek|gab)$/.test(nom) ? SR : SRB, base: hz(+a) });
+const accord = (nom, a, r) => ({ x: ACCORDS[nom](+a, r), sr: /^(dur|tek|gab.*)$/.test(nom) ? SR : SRB, base: hz(+a) });
 
 /* ---------- effets ---------- */
 const CHOCS = { // matières

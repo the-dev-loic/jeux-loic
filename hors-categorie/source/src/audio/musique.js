@@ -40,7 +40,7 @@ class Morceau {
   }
   /** Sons nécessaires : { coeur: ceux des premières mesures, suite: le reste, dans l'ordre où la course les réclame }. */
   cles() {
-    const vus = new Set(), tout = ['A', 'A2', 'B'], etape = (I, D, dur, secs = tout) => this.sonde(I, D, dur, secs).filter((c) => !vus.has(c) && vus.add(c)); const coeur = etape(0.2, 0, 1, this.pose ? ['A'] : ['intro']);
+    const vus = new Set(), tout = ['A', 'A2', 'B', 'pont'], etape = (I, D, dur, secs = tout) => this.sonde(I, D, dur, secs).filter((c) => !vus.has(c) && vus.add(c)); const coeur = etape(0.2, 0, 1, this.pose ? ['A'] : ['intro']);
     return { coeur, suite: [...(this.S.suite ? ['perc:boum:0'] : []), ...[[0.2, 0, 2], [0.4, 0, 0], [0.8, 0, 0], [0.8, 1, 1], [0.8, 1, 2]].flatMap((e) => etape(...e))] };
   }
   /** Joue huit mesures de chaque section dans le vide et relève les sons touchés (pour les instruments mélodiques : toute l'étendue). */
@@ -59,7 +59,7 @@ class Morceau {
   }
   section() { // la forme : thème, couplets inventés, reprises ornées, respiration ; à peine deux sections de suite sans le gros kick
     const { r, S, n, ton } = this, k = ++this.k; if (!this.pose && k === 0) return { sec: 'pont', L: 2, chant: null, intro: 1, vers: true }; const F = S.suite || SUITE, k0 = k - (this.pose ? 0 : 1), nom = F[k0 % F.length], fort = nom.endsWith('!'), vers = F[(k0 + 1) % F.length].endsWith('!'), sec = nom.replace('!', '');
-    return { sec, fort, vers, L: sec === 'pont' ? 4 : 8, chant: sec === 'A' ? (k > 6 ? orne(THEME[n], n, r).map((m, i) => (i % 2 ? m : THEME[n][i])) : THEME[n]) : sec === 'A2' ? orne(THEME[n], n, r) : sec === 'B' ? developpe(n, r, (i, t) => ton.sons(this.accords('B', i).findLast((a) => a.t <= t).d)) : null };
+    return { sec, fort, vers, L: sec === 'pont' ? S.pont || 4 : 8, chant: sec === 'A' ? (k > 6 ? orne(THEME[n], n, r).map((m, i) => (i % 2 ? m : THEME[n][i])) : THEME[n]) : sec === 'A2' ? orne(THEME[n], n, r) : sec === 'B' ? developpe(n, r, (i, t) => ton.sons(this.accords('B', i).findLast((a) => a.t <= t).d)) : null };
   }
   /**
    * L'étage hardstyle : 0 fermé (rock), 1 montée (deux mesures), 2 drop. Il s'ouvre à chaque section marquée !, et reste ouvert tant que dure un danger ;

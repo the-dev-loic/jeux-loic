@@ -45,7 +45,7 @@ const basse = (L) => motif(L, (m, t, c) => {
 /** Étage hardstyle : un kick par temps, accordé sur la fondamentale, et la basse à contretemps. */
 export const kick = (L) => motif(L, (m, t, c) => [racine(m, m.accordA(t), 39), c === 'K' ? 1 : 0.8]);
 /** Accords hachés entre les kicks : c'est ce qui fait pomper. */
-const hache = (centre, v = 0.7) => (m, j) => { for (let t = 1; t < m.n; t += 2) for (const n of m.pose(m.accordA(t), centre)) j(t, 0.8, n, v, { vif: 0.012, fin: 0.07 }); };
+export const hache = (centre, v = 0.7) => (m, j) => { for (let t = 1; t < m.n; t += 2) for (const n of m.pose(m.accordA(t), centre)) j(t, 0.8, n, v, { vif: 0.012, fin: 0.07 }); };
 /** Le chant, une note à la fois. coupe : les tenues sont hachées en 3-3-2, comme un lead de hardstyle. voix = harmonisé (-2 : à la tierce dessous) ; echo : [retard en croches, niveau]. */
 export const chante = ({ oct = 0, lie = 0.96, dans = 'A A2 B', voix = 0, v = 1, echo = null, coupe = false, o } = {}) => (m, j) => {
   if (!dans.split(' ').includes(m.sec)) return;
