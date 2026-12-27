@@ -85,6 +85,13 @@ function galerie(t, a, b, h = 3.5) {
   t.deco.push({ type: 'galerie', s: (a + b) / 2, a, b });
 }
 
+/** Suite de petites collines : n ondes de L m et d'environ h m, dans le profil même. Au-delà de 10 m/s, on décolle de la crête. */
+function collines(t, n, L, h, pente = 0) {
+  const e = Math.min(9, L * 0.27), p = h / (L / 2 - e) * 100;
+  for (let i = 0; i < n; i++) { const a = t.s; t.go(L / 2, pente + p, { ease: e }).go(L / 2, pente - p, { ease: e }); fleur(t, a + L / 2 + 5, 0, 2); if (i < n - 1) t.spot(t.s); }
+  t.deco.push({ type: 'collines', s: t.s - n * L, b: t.s }); return t;
+}
+
 /** Fossé de drainage couvert de trois planches : sans danger, on retombe dans un creux d'un mètre et on en ressort. */
 function fosse(t, pente = 0) {
   const f = t.s; t.add(f, f + 7.5, (s) => -1.1 * smooth(0, 2.6, Math.min(s - f, f + 7.5 - s))); t.go(7.5, pente, { ease: 3 });
@@ -301,7 +308,7 @@ export default {
     },
   },
   weather: { n: 150, color: '#ffc653', size: 0.13, fall: 0.8, sway: 1.2, wind: [-2.4, 0.8], square: true },
-  vue: { s: 812, l: 0, yaw: 58, h: 8.5, d: 38, up: 10, look: 28 },
+  vue: { s: 912, l: 0, yaw: 58, h: 8.5, d: 38, up: 10, look: 28 },
   musique: { bpm: 152, gamme: 'ionien', base: 'D', humeur: 'hardstyle euphorique et guitares saturées' }, sons: [],
   looks: {
     planche: vide, tronc: vide, chevalet: vide, caisson: vide, lisse: vide, plafond: vide, butoir: vide, vache: vide, barriere: vide,
@@ -386,41 +393,49 @@ export default {
       if(vP.y>.5){float f=vno(vec2(q.x*.35+q.y*.2,q.y*.9)),h=abs(f-.5);c=mix(cB,cB*1.16,step(.55,f));c=mix(cB*.66,c,step(.022,h));} }`,
   },
   build(t) {
-    const deco = (type, o) => t.deco.push({ type, ...o }), pose = (type, ds, l, o) => deco(type, { s: t.s + ds, l, ...o }), clos = (s, b, cote, d, mur) => deco('cloture', { s, b, cote, d, mur });
+    const deco = (type, o) => t.deco.push({ type, ...o }), pose = (type, ds, l, o) => deco(type, { s: t.s + ds, l, ...o }), clos = (s, b, cote, d, mur) => deco('cloture', { s, b, cote, d, mur }), obstacles = [], plus = (f) => obstacles.push(f); // obstacles : posés à la fin, à des abscisses relevées ici
+    const avis = (s, l, L, o) => deco('panneau', { s, l, L, o }), D = [84, 62, 78, 66, 78]; // longueurs des cinq descentes
     /* 1. Prés de la scierie : l'élan, deux murets, trois planches sans danger */
     t.mark('Prés de la scierie').width(5.6).edges('alpage', 'pre'); deco('scierie', { s: 150, l: -74 }); pose('vaches', 34, -17, { n: 5 }); clos(30, 112, 1, 2.6); clos(36, 90, -1, 3.4);
-    t.go(24, 8).edel(52, 84, 5, { arc: 0.3 }).spot(44).bumps(36, { amp: 0.5, wave: 12 }).go(38, 8).spot(); pose('grumes', 6, -10); t.go(28, 30, { ease: 4 }).edel(t.s - 8, t.s + 8, 5, { arc: 1.4 }).go(30, 6, { ease: 4 }).spot(t.s - 6).bend(20, 62).bumps(20, { amp: 0.7, wave: 10 }).go(28, 8);
-    pose('panneau', -14, -8.2, { L: [['Planches', 0.44], ['fragiles', 0.44, BOIS.corail]], o: { w: 1.9, h: 1.05 } }); fosse(t); t.go(22, 7).spot(); pose('chalet', 4, -25, { vol: BOIS.sarcelle }); clos(t.s - 20, t.s + 60, 1, 2.4, true);
-    t.hump(12, 0.8, { s: t.s + 14 }).go(40, 38, { ease: 3 }).edel(t.s - 30, t.s + 8, 7, { l: -2, l2: 2, arc: 1 }).go(38, 7, { ease: 3 }).spot(t.s - 14); pose('grumes', -20, -10.5, { n: 4 });
+    t.go(24, 8).edel(52, 84, 5, { arc: 0.3 }).spot(44).bumps(36, { amp: 0.5, wave: 12 }).go(38, 8).spot(); pose('grumes', 6, -10); t.go(28, 30, { ease: 4 }).edel(t.s - 8, t.s + 8, 5, { arc: 1.4 }).go(14, 4, { ease: 4 }); collines(t, 2, 36, 2.6, -1); t.bend(20, 62).go(24, 6).spot(t.s - 16);
+    pose('panneau', -14, -8.2, { L: [['Planches', 0.44], ['fragiles', 0.44, BOIS.corail]], o: { w: 1.9, h: 1.05 } }); fosse(t); t.go(22, 7).spot(); { const s = t.s - 10.5; plus(() => { barriere(t, s); avis(s - 14, -8, [['Barrière', 0.46], ['Fonce !', 0.42, BOIS.corail]], { w: 2, h: 1.05 }); }); } pose('chalet', 4, -25, { vol: BOIS.sarcelle }); clos(t.s - 20, t.s + 60, 1, 2.4, true);
+    t.hump(12, 0.8, { s: t.s + 14 }).go(40, 38, { ease: 3 }).edel(t.s - 30, t.s + 8, 5, { l: -2, l2: 2, arc: 1 }).go(30, 7, { ease: 3 }).spot(t.s - 14); pose('grumes', -20, -10.5, { n: 4 });
+    { const s = t.s - 8; plus(() => { troupeau(t, s, { ph: 5 }); avis(s - 22, -8.4, [['Troupeau', 0.5], ['Passe entre deux', 0.32, BOIS.sarcelle]], { w: 2.1, h: 1.05 }); }); }
     /* 2. La coulée aux troncs : une voie sur deux, puis toute la largeur et des abris */
-    t.mark('La coulée aux troncs').width(6.2).edges('mont', 'vide').bend(-32, 64).go(54, 10).spot(t.s - 14, -2.5); pose('panneau', -26, -8.4, { L: [['Troncs !', 0.6, BOIS.corail], ['Regarde en haut', 0.34]], o: { w: 2.3, h: 1.15 } }); const a0 = t.s; t.edges(null, 'talus').go(108, 24).spot(a0 + 36, 0).spot(a0 + 76, 0); const a1 = t.s; t.go(12, 7, { ease: 4 }).spot(t.s - 4);
-    coulee(t, { haut: a1, bas: a0 + 4, tous: 5.2, v: 6.6, r: 0.46, hz: 1.4, voies: [-3.2, 3.2] }); for (let i = 0; i < 4; i++) t.edel(a0 + 14 + i * 23, a0 + 26 + i * 23, 3, { l: i % 2 ? 3 : -3 });
-    t.bend(32, 62).edges('alpage', 'vide').bumps(22, { amp: 0.8, wave: 11, s: t.s + 10 }).go(60, 9).spot(t.s - 20); pose('chalet', -26, -30, { k: 0.9 }); clos(t.s - 52, t.s, -1, 3); t.width(7).edges('mont').bend(-32, 64).go(62, 11).spot(t.s - 20, -3); pose('panneau', -22, -9.4, { L: [['◄ Abris', 0.6, BOIS.sarcelle]], o: { w: 2.2, h: 0.9 } });
-    const b0 = t.s; t.edges(null, 'talus').go(128, 26); const b1 = t.s; t.go(12, 9, { ease: 5 }); coulee(t, { haut: b1, bas: b0 + 2, tous: 6.5, v: 7.2, hz: 2.5, voies: [3.4] }); caissons(t, b0 + 16, 4); for (let i = 0; i < 4; i++) t.edel(b0 + 26 + i * 27, b0 + 38 + i * 27, 3, { l: i % 2 ? 3.4 : -4.6 });
+    t.mark('La coulée aux troncs').width(6.2).edges('mont', 'vide').bend(-32, 64).go(54, 10).spot(t.s - 14, -2.5); pose('panneau', -26, -8.4, { L: [['Troncs !', 0.6, BOIS.corail], ['Regarde en haut', 0.34]], o: { w: 2.3, h: 1.15 } }); const a0 = t.s; t.edges(null, 'talus').go(100, 24).spot(a0 + 36, 0).spot(a0 + 76, 0); const a1 = t.s; t.go(12, 7, { ease: 4 }).spot(t.s - 4);
+    coulee(t, { haut: a1, bas: a0 + 4, tous: 5.2, v: 6.6, r: 0.46, hz: 1.4, voies: [-3.2, 3.2] }); for (let i = 0; i < 4; i++) t.edel(a0 + 12 + i * 21, a0 + 24 + i * 21, 2, { l: i % 2 ? 3 : -3 });
+    /* descente 1, le toboggan : large, roulante, tout l'élan part dans la grande coulée */
+    t.bend(32, 100).edges('alpage', 'talus').go(D[0], -19, { ease: 12 }).edel(t.s - 60, t.s - 24, 3, { l: -2.5, l2: 2.5 }).spot(t.s - 40); pose('chalet', -40, -30, { k: 0.9 }); clos(t.s - 82, t.s, -1, 3); t.edges(null, 'vide'); t.width(7).edges('mont').bend(-32, 64).go(62, 11).spot(t.s - 20, -3); pose('panneau', -22, -9.4, { L: [['◄ Abris', 0.6, BOIS.sarcelle]], o: { w: 2.2, h: 0.9 } });
+    const b0 = t.s; t.edges(null, 'talus').go(128, 26); const b1 = t.s; t.go(12, 9, { ease: 5 }); coulee(t, { haut: b1, bas: b0 + 2, tous: 6.5, v: 7.2, hz: 2.5, voies: [3.4] }); caissons(t, b0 + 16, 4); for (let i = 0; i < 4; i++) t.edel(b0 + 26 + i * 27, b0 + 38 + i * 27, 2, { l: i % 2 ? 3.4 : -4.6 });
     /* 3. La passerelle des bûcherons */
-    t.mark('La passerelle des bûcherons').width(5.25).edges('alpage', 'vide').go(32, 40, { ease: 3 }).go(38, 6, { ease: 3 }).spot(t.s - 14).width(3.5).bend(22, 60).go(18, 6); pose('panneau', -6, -6.6, { L: [['Passerelle', 0.46], ['Ne pas s’arrêter', 0.32, BOIS.corail]], o: { w: 2.3, h: 1.05 } }); passerelle(t, '==-==-==', { pente: 7 });
-    t.width(5.25).edges('mont').go(14, 6).spot(t.s - 5).go(40, 43, { ease: 3 }).edel(t.s - 6, t.s + 8, 4, { arc: 1.2 }).go(32, 7, { ease: 3 }).spot(t.s - 14);
+    t.mark('La passerelle des bûcherons').width(5.25).edges('alpage', 'vide').go(32, 40, { ease: 3 }).go(10, 4, { ease: 3 }); collines(t, 2, 28, 2.6).go(12, 5).spot(t.s - 4).width(3.5).bend(22, 60).go(18, 6); pose('panneau', -6, -6.6, { L: [['Passerelle', 0.46], ['Ne pas s’arrêter', 0.32, BOIS.corail]], o: { w: 2.3, h: 1.05 } }); passerelle(t, '==-==-==', { pente: 7 });
+    t.width(5.25).edges('mont').go(14, 6).spot(t.s - 5).go(40, 43, { ease: 3 }).edel(t.s - 6, t.s + 8, 4, { arc: 1.2 }).go(14, 5, { ease: 3 }).spot(t.s - 3);
+    /* descente 2, le creux : on plonge pour attaquer le grand mur lancé */
+    t.edges('alpage').go(D[1], -24, { ease: 9 }).edel(t.s - 46, t.s - 10, 4).spot(t.s - 20);
     /* 4. Le grand mur */
     t.mark('Le grand mur').width(6.6).edges('alpage').bend(24, 60).ramp(4, 0.7, { s: t.s + 14 }).add(t.s + 18, t.s + 24, (s, l, u) => -1.7 * (1 - u)).go(54, 7).spot(t.s - 18); for (const [ds, c, h] of [[-39, 0, 1.3], [-36.5, 0, 1.5], [-34, 1.13, 2.3], [-31.5, 0.42, 1.7]]) fleur(t, t.s + ds, c, h); pose('chalet', -30, -28, { k: 1.1 }); pose('vaches', -20, -14, { n: 4 }); pose('panneau', -5, -8.8, { L: [['◄ Rondins : sûr', 0.4, BOIS.sarcelle], ['Dalle : ça paie ►', 0.4, BOIS.corail]], o: { w: 2.7, h: 1.1 } });
-    t.edges('mont'); const [c0, c1] = couloirs(t, { L: 64 }); t.edel(c0 + 14, c1 - 3, 14, { l: 4.4 }); t.go(9, 5, { ease: 3 }).spot(t.s - 3).go(16, 50, { ease: 3 }).go(38, 7, { ease: 3 }).spot(t.s - 12);
+    t.edges('mont'); const [c0, c1] = couloirs(t, { L: 64 }); t.edel(c0 + 14, c1 - 3, 11, { l: 4.4 }); t.go(9, 5, { ease: 3 }).spot(t.s - 3).go(16, 50, { ease: 3 }).go(35, 7, { ease: 3 }).spot(t.s - 12); { const s = t.s - 25; plus(() => bascule(t, s)); }
+    /* descente 3, technique : caissons en chicane, il faut freiner et choisir */
+    pose('panneau', 2, -8.6, { L: [['Chicane', 0.5], ['Freine !', 0.42, BOIS.corail]], o: { w: 2, h: 1.1 } }); { const s = t.s, n = 4; t.width(6.4).edges('mont', 'talus').go(D[2], -16, { ease: 9 }).spot(t.s - 14); for (let i = 0; i < n; i++) { const x = s + 18 + i * (D[2] - 30) / (n - 1), k = i % 2 ? 1 : -1; plus(() => t.solid({ kind: 'caisson', s: x, l: k * 4.3, dy: 0.4, hx: 1.5, hy: 0.5, hz: 2.3, pitch: Math.atan(t.slope(x, 2)), mu: 0.4 })); t.edel(x, x, 1, { l: -k * 2.6 }); } }
     /* 5. La galerie boisée */
-    t.mark('La galerie boisée').width(4.9).edges('falaise', 'rail').bend(-30, 60).go(24, 11).spot(t.s - 3); pose('panneau', -4, -7.4, { L: [['Galerie', 0.5], ['Plafond bas', 0.38, BOIS.corail]], o: { w: 2, h: 1.1 } }); const g0 = t.s; t.go(14, 8).go(13, 42, { ease: 2.5 }).go(20, 8, { ease: 2.5 }).spot(t.s - 6); const g1 = t.s; t.ramp(4, 0.7, { s: t.s + 4 }).ramp(4, 0.7, { s: t.s + 21 }).edel(t.s + 8, t.s + 15, 3, { arc: 0.5 }).edel(t.s + 25, t.s + 32, 3, { arc: 0.5 }).go(44, 13).spot(t.s - 5); const g2 = t.s; t.bumps(18, { amp: 0.85, wave: 9, s: t.s + 5 }).go(28, 17); galerie(t, g0, g1, 3.6); galerie(t, g1, g2, 4); galerie(t, g2, t.s, 4.15);
+    { const s = t.s + 11; plus(() => belier(t, s)); } t.mark('La galerie boisée').width(4.9).edges('falaise', 'rail').bend(-30, 60).go(24, 11).spot(t.s - 3); pose('panneau', -4, -7.4, { L: [['Galerie', 0.5], ['Plafond bas', 0.38, BOIS.corail]], o: { w: 2, h: 1.1 } }); const g0 = t.s; t.go(14, 8).go(13, 42, { ease: 2.5 }).go(20, 8, { ease: 2.5 }).spot(t.s - 6); const g1 = t.s; t.ramp(4, 0.7, { s: t.s + 4 }).ramp(4, 0.7, { s: t.s + 21 }).edel(t.s + 8, t.s + 15, 3, { arc: 0.5 }).edel(t.s + 25, t.s + 32, 3, { arc: 0.5 }).go(44, 13).spot(t.s - 5); const g2 = t.s; t.bumps(18, { amp: 0.85, wave: 9, s: t.s + 5 }).go(28, 17); galerie(t, g0, g1, 3.6); galerie(t, g1, g2, 4); galerie(t, g2, t.s, 4.15);
     /* 6. La porte de la scie, puis ses dents */
-    t.mark('Les dents de la scie').width(5.25).edges('alpage', 'pre').go(16, 6).spot(t.s - 4).flat(28); t.gate(t.s - 4, { plate: 17 }).spot(t.s - 0.5); t.solid({ kind: 'butoir', s: t.s - 26.5, l: 0, dy: 0.45, hx: 0.2, hy: 0.5, hz: 0.2, yaw: Math.PI / 4, mu: 0.05 }); pose('lame', -5.5, -9.4, { yaw: -0.5 }); pose('grumes', -24, -11, { n: 4 }); t.edges('mont', 'vide').go(38, 44, { ease: 4 }).edel(t.s - 10, t.s + 6, 4, { arc: 1 }).go(28, 6, { ease: 3 }).spot(t.s - 6);
-    t.edges('alpage'); for (const [m, p, d, can] of [[6, 42, 9], [6, 46, 9, 1], [6, 50, 9], [8, 52, 11]]) { t.go(m, p, { ease: 2 }).edel(t.s - 2, t.s + 2, 2, { arc: 0.6 }).go(d, -14, { ease: 2 }); if (can) t.spot(t.s - 1); } t.go(20, 8).spot(t.s - 8); pose('grumes', -16, -9.5);
-    pose('vaches', 12, -14, { n: 5 }); pose('chalet', 34, -27, { vol: BOIS.sarcelle }); t.edges(null, 'pre'); clos(t.s, t.s + 50, 1, 2.6); t.bumps(30, { amp: 0.9, wave: 15, s: t.s + 8 }).go(48, 9).spot(t.s - 8).edges('mont', 'vide').go(26, 46, { ease: 3 }).go(26, 7, { ease: 3 }).spot(t.s - 8);
+    t.mark('Les dents de la scie').width(5.25).edges('alpage', 'pre').go(16, 6).spot(t.s - 4).flat(28); t.gate(t.s - 4, { plate: 17 }).spot(t.s - 0.5); t.solid({ kind: 'butoir', s: t.s - 26.5, l: 0, dy: 0.45, hx: 0.2, hy: 0.5, hz: 0.2, yaw: Math.PI / 4, mu: 0.05 }); pose('lame', -5.5, -9.4, { yaw: -0.5 }); pose('grumes', -24, -11, { n: 4 }); t.edges('mont', 'vide').go(38, 44, { ease: 4 }).edel(t.s - 10, t.s + 6, 4, { arc: 1 }).go(16, 6, { ease: 3 }).spot(t.s - 5);
+    t.edges('alpage'); for (const [m, p, d, can] of [[6, 42, 9], [6, 46, 9, 1], [6, 50, 9], [8, 52, 11]]) { t.go(m, p, { ease: 2 }).edel(t.s - 2, t.s + 2, 2, { arc: 0.6 }).go(d, -14, { ease: 2 }); if (can) t.spot(t.s - 1); } t.go(12, 6); pose('grumes', -8, -9.5);
+    pose('vaches', 12, -14, { n: 5 }); pose('chalet', 34, -27, { vol: BOIS.sarcelle }); t.edges(null, 'pre'); clos(t.s, t.s + 110, 1, 2.6); { const s = t.s + 16; plus(() => troupeau(t, s, { n: 4, ph: 18 })); } t.go(32, 6).spot(t.s - 4); collines(t, 2, 42, 4, -1); t.go(12, 6).spot(t.s - 6).edges('mont', 'vide').go(26, 46, { ease: 3 }).go(16, 5, { ease: 3 }).spot(t.s - 4);
+    /* descente 4, le grand saut : raide, une lèvre en bas, réception dans les racines qui remontent */
+    pose('panneau', -3, -8, { L: [['Grand saut', 0.5], ['Lâche en l’air', 0.36, BOIS.corail]], o: { w: 2.2, h: 1.1 } }); t.edges('alpage').go(D[3], -29, { ease: 10 }).spot(t.s - 34); { const s = t.s; t.go(10, 0, { ease: 9 }).ramp(5, 0.8, { s: s + 6 }).add(s + 11, s + 18, (x, l, u) => -1.2 * (1 - u)).go(24, 6); fleur(t, s + 9, 0, 1.6); fleur(t, s + 13, 0.86, 2.6); fleur(t, s + 17, 0.2, 2.2); }
     /* 7. Les racines */
-    t.mark('Les racines').edges('mont', 'talus').bend(26, 80); deco('racines', { s: t.s + 10, b: t.s + 118 }); t.moguls(110, { amp: 0.6, ws: 9, wl: 5.2, s: t.s + 8 }).go(126, 22).edel(t.s - 100, t.s - 20, 10, { l: -2.6, l2: 2.6 }).spot(t.s - 84).spot(t.s - 44).spot(t.s - 4); t.go(20, 6).edges(null, 'vide').go(32, 48, { ease: 3 }).go(36, 8, { ease: 3 }).spot(t.s - 14);
+    t.mark('Les racines').edges('mont', 'talus').bend(26, 80); deco('racines', { s: t.s + 10, b: t.s + 100 }); t.moguls(92, { amp: 0.6, ws: 9, wl: 5.2, s: t.s + 8 }).go(108, 22).edel(t.s - 88, t.s - 20, 7, { l: -2.6, l2: 2.6 }).spot(t.s - 80).spot(t.s - 44).spot(t.s - 4); collines(t, 2, 28, 2.5); t.go(18, 6); { const s = t.s - 7; plus(() => barriere(t, s)); } t.edges(null, 'vide').go(32, 48, { ease: 3 }).go(20, 6, { ease: 3 }).spot(t.s - 8);
     /* 8. Le dernier mur */
-    t.mark('Le dernier mur').width(3.6).edges('alpage').go(16, 4); passerelle(t, '==-==', { pente: 3, lache: 0.6 }); t.width(5.6).edges('mont').go(18, 4).spot(t.s - 6); pose('panneau', -5, -8, { L: [['Dernier mur', 0.44], ['55 %', 0.6, BOIS.corail]], o: { w: 2.1, h: 1.2 } }); t.go(32, 55, { ease: 4 }).edel(t.s - 20, t.s + 8, 6, { arc: 0.8 }).go(36, 8, { ease: 3 }).spot(t.s - 14);
+    t.mark('Le dernier mur').width(3.6).edges('alpage').go(16, 4); passerelle(t, '==-==', { pente: 3, lache: 0.6 }); t.width(5.6).edges('mont').go(18, 4).spot(t.s - 6); pose('panneau', -5, -8, { L: [['Dernier mur', 0.44], ['55 %', 0.6, BOIS.corail]], o: { w: 2.1, h: 1.2 } }); t.go(32, 55, { ease: 4 }).edel(t.s - 20, t.s + 8, 6, { arc: 0.8 }).go(18, 5, { ease: 3 }).spot(t.s - 5); t.edges('alpage'); collines(t, 2, 44, 4, -2); t.spot(t.s - 22);
+    /* descente 5, la longue : dernière réserve d'élan, avec vue sur la fin */
+    t.edges('mont').go(D[4], -21, { ease: 12 }).edel(t.s - 70, t.s - 20, 4, { l: 2.5, l2: -2.5 }).spot(t.s - 46);
     t.width(7).bend(-30, 60).go(58, 11).spot(t.s - 14, -3); const d0 = t.s; t.edges(null, 'talus').go(54, 27); fosse(t, 27); t.go(52, 27); const d1 = t.s; coulee(t, { haut: d1, bas: d0 + 2, tous: 5, v: 8.5, hz: 2.5, voies: [3.4] }); caissons(t, d0 + 14, 4); t.edel(d0 + 24, d0 + 36, 3, { l: 3.4 }).edel(d0 + 78, d0 + 90, 3, { l: 3.4 });
     t.edges('alpage', 'vide').width(6).go(16, 7, { ease: 4 }).spot(t.s - 5).go(34, 50, { ease: 4 }).edges('crete', 'pre').go(24, 13, { ease: 3 });
     t.summit(); const alt = Math.round(this.alt + t.y); pose('panneau', 6, -8.6, { L: [['Col du Mélèze', 0.62], [alt.toLocaleString('fr-FR') + ' m', 0.46, BOIS.corail]], o: { w: 3.6, h: 1.5, pied: 1.2 } }); pose('chalet', 40, -17, { vol: BOIS.corail, k: 1.1, yaw: -0.75 }); clos(t.s + 8, t.s + 62, 1, 2.4, true); t.edel(t.s + 14, t.s + 44, 6); pose('fanions', 22, -11.5); pose('panneau', 64, -8.4, { L: [['Hors catégorie', 0.5], ['Le bois y tient encore moins', 0.3, BOIS.corail]], o: { w: 2.9, h: 1.1 } }); t.flat(70);
-    /* obstacles : dans les replats calmes, sans toucher au tracé ni aux bidons */
-    const avis = (s, l, L, o) => deco('panneau', { s, l, L, o });
-    barriere(t, 191); avis(177, -8, [['Barrière', 0.46], ['Fonce !', 0.42, BOIS.corail]], { w: 2, h: 1.05 }); barriere(t, 1705);
-    troupeau(t, 272, { ph: 5 }); avis(250, -8.4, [['Troupeau', 0.5], ['Passe entre deux', 0.32, BOIS.sarcelle]], { w: 2.1, h: 1.05 }); troupeau(t, 1479, { n: 4, ph: 18 });
-    belier(t, 1139); bascule(t, 1103);
+    /* obstacles : relevés plus haut, posés une fois le profil tracé */
+    for (const f of obstacles) f();
     /* sons : placés d'après le décor posé plus haut */
     const S = this.sons; S.length = 0; const boucle = (name, s, l, range) => S.push({ name, type: 'boucle', s, l, range }), coup = (name, s, l, range, si) => S.push({ name, type: 'coup', s, l, range, when: (T, w) => (si(T, w) ? 1 : 0) });
     for (const q of t.deco) {
@@ -435,7 +450,7 @@ export default {
       if (q.type === 'pivot') coup('bois', q.s, q.l, 60, (T, w) => w.since(q.id) > 0.7);
     }
     for (const g of t.gates) coup('bois', g.s, 0, 60, (T, w) => w.fired[g.id] !== undefined);
-    for (const [s, d] of [[420, 180], [650, 160], [1700, 170]]) boucle('foret', s, -20, d); boucle('vent', t.col + 40, 0, 220);
+    for (const [s, d] of [[a0 + 80, 180], [b0 + 70, 160], [t.marks.find((m) => m.name === 'Les racines').s + 100, 170]]) boucle('foret', s, -20, d); boucle('vent', t.col + 40, 0, 220);
   },
   /** Hors catégorie : trois motifs qui tournent, tout se resserre avec k (planches, troncs, murs). */
   endless(t, k, r) {
@@ -444,7 +459,7 @@ export default {
     const dents = (n) => { for (let i = 0; i < n; i++) t.go(6 + (i % 2) * 1.5, pct(42, 56), { ease: 2 }).go(9, -13, { ease: 2 }); };
     const mur = (a, b) => t.go(26, pct(a, b), { ease: 3 }).edel(t.s - 6, t.s + 6, 3, { arc: 1 }).go(24, 6, { ease: 3 }).spot(t.s - 7);
     /* mise en jambes : bosses, dents ou racines */
-    t.mark('Hors catégorie ' + k).width(6).edges(motif ? 'mont' : 'alpage', 'vide').bend(30, 62).bumps(24, { amp: d(0.7, 1.4), wave: 12, s: t.s + 14 }).go(52, 8).spot(t.s - 8);
+    t.mark('Hors catégorie ' + k).width(6).edges(motif ? 'mont' : 'alpage', 'vide').bend(30, 62).go(20, 8); collines(t, 2, 34, d(2.4, 4.2), 1).go(10, 6).spot(t.s - 4);
     if (motif === 0) mur(43, 57); else if (motif === 1) dents(3 + (k > 5)); else racines(46); t.go(14, 6, { ease: 4 }).spot(t.s - 5);
     /* passerelle : de plus en plus étroite, penchée et pressée ; demi-planches dès le 3e morceau */
     t.edges('alpage', 'vide').width(d(3.7, 2.7)).go(18, 5); passerelle(t, [['==-=', '=-==-=', '=-=-=='], ['=-g=d-=', '=g=-=d=', '=-g-=d-=']][k > 2 ? 1 : 0][motif], { pente: d(3, 14), lache: d(0.75, 0.3), hz: d(3.4, 2.4) });
@@ -452,7 +467,7 @@ export default {
     t.width(7).go(16, 5).spot(t.s - 5).edges('mont').bend(-30, 62).go(54, 10).spot(t.s - 14, -3); const a = t.s, n = 2 + Math.min(2, k >> 1), L = 14 + n * 27, p = d(23, 32); t.edges(null, 'talus'); for (let i = 0; i < n; i++) { t.go(i ? 19.5 : 33.5, p); if (i < Math.min(k, n)) fosse(t, p); else t.go(7.5, p); }
     const b = t.s; t.go(14, 6, { ease: 4 }).spot(t.s - 4); coulee(t, { haut: b, bas: a + 2, tous: d(5.5, 3.2), v: d(8, 12), hz: 2.5, voies: [3.4], ph: r() * 5 }); caissons(t, a + 14, n); t.edel(a + 24, a + 34, 3, { l: 3.4 });
     /* sortie : le mur, avec ou sans palier */
-    t.width(5.4).edges(null, 'vide').go(18, 6); if (motif === 1) racines(40); if (motif === 2) t.go(12, pct(42, 52), { ease: 3 }).go(8, 4, { ease: 2.5 }); t.go(10, 5, { ease: 4 }); mur(46, 60); t.go(14, 7).spot(t.s - 4);
+    t.width(5.4).edges(null, 'vide').go(18, 6); if (motif === 1) racines(40); if (motif === 2) t.go(12, pct(42, 52), { ease: 3 }).go(8, 4, { ease: 2.5 }); t.go(8, 4, { ease: 4 }).edges('alpage').go(56 + (k % 3) * 14, -d(15, 30), { ease: 10 }).spot(t.s - 22); if (k % 2) t.ramp(5, d(0.6, 1), { s: t.s + 6 }); t.go(22, 4, { ease: 8 }).edges('mont'); mur(46, 60); t.go(14, 7).spot(t.s - 4);
     /* un obstacle avant les bosses, un autre après la coulée (hash plutôt que r() : le tracé ne bouge pas) */
     const poser = [(s) => barriere(t, s, { v: d(10.5, 13) }), (s) => troupeau(t, s, { n: 3 + (k > 4), v: d(1.7, 2.6), d: -1, ph: hash(k, 71) * 30 }), (s) => belier(t, s, { T0: d(4.6, 3.3), ph: hash(k, 72) * 4 }), (s) => bascule(t, s, { l: 2.6 })];
     poser[(k - 1) % 4](debut + 7); poser[(k + 1) % 4](b + 23);

@@ -76,11 +76,13 @@ function congere(t, s, l, { a = 1.9, b = 2, drag = 2.6 } = {}) {
 const souffle = (v, T) => { const u = (T + v.ph) % v.per; return smooth(0, 0.45, u) * smooth(v.on + 0.5, v.on, u); };
 function rafales(t, s0, s1, { amp = 3.4, dir = 1, per = 5, on = 1.9, ph = 0 } = {}) { const v = { s0, s1, amp, dir, per, on, ph }; t.gl.vents.push(v); t.field({ s0, s1, f: (T, s, y, l, out) => { const k = souffle(v, T) * smooth(s0, s0 + 8, s) * smooth(s1, s1 - 8, s); out.z = dir * amp * k; out.x = -0.25 * amp * k; } }); }
 
+/** Suite de n collines d'onde w, montées à +p %, descentes à −p % (base = pente moyenne) : on décolle des crêtes si on va trop vite. */
+function dunes(t, n, w, p, base = 0) { const a = t.s; for (let i = 0; i < n; i++) { t.go(w / 2, base + p, { ease: w * 0.32 }).go(w / 2, base - p, { ease: w * 0.32 }); t.edel(a + (i + 0.58) * w, 0, 1, { dy: 1.7 }); } return a; }
 /** Porte à deux ; en solo, le milieu exact (entre les plaques) ouvre aussi. */
 function porte(t, s) { t.gate(s); const g = t.gates.at(-1); t.trigger({ id: g.id + 'm', s0: s - g.plate - g.len / 2, s1: s - g.plate + g.len / 2, l0: -0.31, l1: 0.31, on: (w) => { if (!w.coop) w.fire(g.id); } }); }
 
 /* ---- avalanche : le front ne dépend que des instants où les repères ont été franchis ; il se cale sur l'allure du meneur ---- */
-const AV = { V: 13, max: 16, lag: 8 };
+const AV = { V: 13, max: 16, lag: 10 };
 function front(w, A) { // {f: abscisse du front, age: s depuis l'arrivée au bout}
   let f = -1e9, age = -1; const duo = w.coop ? 16 : 0, L = AV.lag + duo;
   A.c.forEach((c, i) => {
@@ -135,7 +137,7 @@ function teinture(T, drap, a, b) {
   for (const z of G.rainures) if (R(z.s)) { const n = 12, W = T.halfW(z.s) - 0.1, A = Math.min(z.A, W), L = (i) => -A + 2 * A * i / n; for (const [d, e, c, y] of [[-1.35, 1.35, '#8fd4ec', 0.05], [-1.35, -1.1, C.nuit, 0.07], [1.1, 1.35, C.nuit, 0.07]]) drap(Array.from({ length: n }, (_, i) => [[z.s + d, L(i)], [z.s + d, L(i + 1)], [z.s + e, L(i + 1)], [z.s + e, L(i)]]), c, y); }
   for (const z of G.liseres) for (let s = z.s0; s < z.s1; s += 4) if (R(s)) { const l = z.c * (T.halfW(s) - 0.55); drap([[[s, l - 0.2], [s, l + 0.2], [s + 2.3, l + 0.2], [s + 2.3, l - 0.2]]], C.orange); }
 }
-const PICS = [[905, -690, 330, 330], [1560, -1090, 350, 500], [1690, -1230, 300, 420], [2560, -1640, 420, 700], [2790, -1700, 330, 560]];   // grands sommets : x, z, rayon, altitude
+const PICS = [[905, -690, 330, 330], [1840, -1150, 350, 430], [1990, -1290, 300, 360], [3085, -1835, 420, 610], [3310, -1900, 330, 480]];   // grands sommets : x, z, rayon, altitude
 /** Surplomb de glace accroché côté montagne, d'où pendent les stalactites. */
 function surplombs(ctx, pose, a, b) { const T = ctx.terrain; for (const z of T.gl.surplombs) if (z.s >= a && z.s < b) { const l = -(z.W + 3.4), dy = T.baseH(z.s) - T.height(z.s, l), p = Math.atan(T.slope(z.s, 4)); pose(z.s, l, dy, 0, (q) => q.at([0, 0, 0], [0, 0, p], () => {
   bloc(q, 0, -0.6, 3.6, 7.4, 131, { cols: GLACES[0], penche: 0, biais: 0.1, pointe: 0.85 }); // dalles de plus en plus minces, décalées et tournées, jusqu'au-dessus de la file de droite
@@ -290,11 +292,11 @@ export default {
     fog: '#f3b6c4', fogD: 0.00062, shade: '#6268d2', light: '#fff4ea',
     ground: '#f4d8e4', ground2: '#dfc3e6', rock: '#4a93d2', rock2: '#7fd6d8', rockAt: 0.3,
     track: '#fff6f0', track2: '#f9dcdf', edge: '#a987d6', ruts: 1, a: '#a2f0de', b: '#ff8f5a', c: '#1c2c8c',
-    far: '#5a5cb4', far2: '#c07ab4', cap: '#ffab98', capAt: 400, pole: '#ff5b36', pole2: '#26337f', dust: '#fff0f0',
+    far: '#5a5cb4', far2: '#c07ab4', cap: '#ffab98', capAt: 335, pole: '#ff5b36', pole2: '#26337f', dust: '#fff0f0',
   },
   ui: { fond: '#26337f', encre: '#ffe8df', accent: '#8ff0d8' },
   far: { near: 130, fn: (x, z, dz, { ry, ridged, smooth, lerp }) => {
-    const e = Math.abs(dz), haut = smooth(240, 390, ry); if (dz > 0) { const r = ridged(x / 720, z / 640, 3, 5); return ry - 260 + smooth(800, 1700, e) * r * r * 620; }
+    const e = Math.abs(dz), haut = smooth(200, 325, ry); if (dz > 0) { const r = ridged(x / 720, z / 640, 3, 5); return ry - 260 + smooth(800, 1700, e) * r * r * 620; }
     const r = ridged(x / 540 + 3, z / 460, 4, 11); let y = ry - lerp(110, 170, haut) + smooth(200, 760, e) * (r * r * lerp(560, 390, haut) * (0.72 + e / 2400) - 20);
     for (const [X, Z, R, H] of PICS) { const u = (x - X) * 0.8 + (z - Z) * 0.6, v = (z - Z) * 0.8 - (x - X) * 0.6, k = Math.abs(u) / R + Math.abs(v) / (R * 0.72); if (k < 1.3) y = Math.max(y, H - k * R * 1.05 + (r - 0.5) * 90 * Math.min(1, k * 3)); } return y;
   } },
@@ -302,7 +304,7 @@ export default {
   get vue() { return globalThis.innerHeight > globalThis.innerWidth * 1.05 ? { s: 19, l: 0, yaw: 24, h: 5.8, d: 22, up: 3.4, look: 4 } : { s: 17, l: 0, yaw: 60, h: 4.8, d: 23, up: 4.3, look: 8 }; },   // en portrait : caméra derrière, pour garder véhicule et route
   musique: { bpm: 150, gamme: 'eolien', base: 'E', humeur: 'hymne glacé, célesta et hardstyle' },
   sons: [
-    { name: 'vent', type: 'boucle', s: 0, l: 0, range: 1e6, when: (t, w) => { const s = tete(w), v = w.terrain.gl.vents.find((z) => s > z.s0 - 25 && s < z.s1); return 0.1 + 0.12 * smooth(1700, 2300, s) + (v ? 0.75 * souffle(v, t) : 0); } },
+    { name: 'vent', type: 'boucle', s: 0, l: 0, range: 1e6, when: (t, w) => { const s = tete(w), v = w.terrain.gl.vents.find((z) => s > z.s0 - 25 && s < z.s1); return 0.1 + 0.12 * smooth(2100, 2800, s) + (v ? 0.75 * souffle(v, t) : 0); } },
     { name: 'glace', type: 'boucle', s: 0, l: 0, range: 1e6, when: (t, w) => { let k = 0; for (const v of w.vehicles) if (v.ground && !v.ko && w.terrain.surfaceAt(v.p[0], v.p[2]).name === 'glace') k = Math.max(k, clamp(Math.abs(v.v[0]) / 15, 0.1, 0.9)); return k; } },
     { name: 'lave', type: 'boucle', s: 0, l: -12, range: 1e6, when: (t, w) => { const A = w.terrain.gl.av, q = front(w, A); return q.f < A.s0 - 60 || q.age > 4 ? 0 : clamp(1.15 - (tete(w) - q.f) / 60, 0.25, 1) * (1 - smooth(1, 4, q.age)); } },
     { name: 'craquement', type: 'coup', s: 0, l: -5, range: 1e6, when: (t, w) => bruit(w, ['craque', 'fissure', 'pont']) },
@@ -343,40 +345,46 @@ export default {
     // Chaque bloc garde son abscisse de départ dans une constante : les formes de glace sont relues à la cuisson du terrain.
     /* 1. La Langue : la glace seule, en bande puis en lacs ; un talus retient les premières erreurs */
     t.mark('La Langue'); t.edges('neve', 'talus');
-    { const a = t.s; t.go(54, 14); glace(t, a + 27, a + 37, 0.45, bande(a + 32, 7, 0.35)); }
-    { const a = t.s; t.go(112, 22); glace(t, a + 8, a + 36, GLACE, lac(a + 22, -2.8, 13, 3.8)); glace(t, a + 42, a + 72, GLACE, lac(a + 57, 2.8, 14, 4)); glace(t, a + 80, a + 108, GLACE, lac(a + 94, -2.2, 13, 4.2));
+    { const a = dunes(t, 2, 30, 26, 5); glace(t, a + 26, a + 36, 0.45, bande(a + 31, 7, 0.35)); }   // deux bosses pour s'échauffer, première glace dans le creux
+    { const a = t.s; t.go(112, 22); glace(t, a + 8, a + 36, GLACE, lac(a + 22, -2.8, 13, 3.8)); glace(t, a + 42, a + 72, GLACE, lac(a + 57, 2.8, 14, 4)); glace(t, a + 80, a + 108, GLACE, lac(a + 94, -2.2, 13, 4.2)); congere(t, a + 24, 2.9); congere(t, a + 69, -2.8);
       t.spot(a + 4, 0).spot(a + 58, -2.5).edel(a + 14, a + 30, 3, { l: 2.8 }).edel(a + 48, a + 66, 3, { l: -2.8 }).edel(a + 86, a + 104, 3, { l: 3 }); }
-    t.edges(null, 'vide').go(5, 6, { ease: 2 }).step(-0.9).go(10, -12, { ease: 0 }).flat(18); t.spot(t.s - 8, 1);
+    t.go(5, 6, { ease: 2 }).step(-0.9);
+    { const a = t.s; t.go(92, -17, { ease: 3 }).flat(12); congere(t, a + 34, -2.7); congere(t, a + 58, 2.7); glace(t, a + 66, a + 88, GLACE, lac(a + 77, -2.4, 10, 3.6)); t.edel(a + 40, a + 80, 3, { l: 2.6, l2: 1.5 }); t.spot(a + 18, 0).spot(a + 62, -1.5).spot(t.s - 6, 1); }   // première descente : l'élan de la rampe suivante
+    t.edges(null, 'vide');
     { t.bend(-26, 100); const a = t.s; t.go(124, 27); glace(t, a + 14, a + 32, GLACE, bande(a + 23, 9, 0.5)); glace(t, a + 44, a + 64, GLACE, bande(a + 54, 10, -0.55)); glace(t, a + 78, a + 102, GLACE, bande(a + 90, 13, 0.5));
-      t.edel(a + 33, a + 41, 3).edel(a + 65, a + 74, 3); t.spot(a + 38, 0).spot(a + 72, 0); }
+      t.edel(a + 33, a + 41, 3).edel(a + 65, a + 74, 3); t.spot(a + 38, 0).spot(a + 72, 0); boules(t, a + 6, a + 108); }
     /* 2. Les Ponts : crevasses, ponts de neige qui cèdent, ou le tremplin */
-    t.mark('Les Ponts'); t.edges('mont').flat(28); t.spot(t.s - 14, 0);
+    t.mark('Les Ponts'); t.edges('mont').flat(22); t.spot(t.s - 12, 0);
     { const a = crevasse(t, 4.5); t.flat(14); pont(t, a, a + 4.5, -LARGE - 0.6, -0.02); pont(t, a, a + 4.5, 0.02, LARGE + 0.4); }
     { const a = t.s; tremplin(t, a + 45, 7, 0.9, 0.9); t.go(52, 20); crevasse(t, 5.5); t.go(5.5, 8, { ease: 0 }).go(56, 25); pont(t, a + 52, a + 57.5, -LARGE - 0.6, 0.6);
-      t.edel(a + 49, a + 64, 6, { l: 3, arc: 1.6, v: 2 }); t.spot(a + 20, 0); glace(t, a + 72, a + 92, GLACE, lac(a + 82, 1.6, 9.5, 4.6)); t.spot(a + 70, -1); }
-    t.go(5, 8, { ease: 2 }).step(-1.1).go(12, -14, { ease: 0 }).flat(14); t.spot(t.s - 6, 0);
+      t.edel(a + 49, a + 64, 6, { l: 3, arc: 1.6, v: 2 }); t.spot(a + 20, 0); glace(t, a + 72, a + 92, GLACE, lac(a + 82, 1.6, 9.5, 4.6)); t.spot(a + 70, -1); congere(t, a + 89, -2.9); }
+    t.go(5, 8, { ease: 2 }).step(-1); { const a = dunes(t, 3, 32, 32, -4); t.flat(9); t.spot(a + 32, 0).spot(a + 64, 0).spot(t.s - 5, 0); }   // dunes de neige
     { const g = t.s; t.go(26, 10); glace(t, g + 8, g + 20, GLACE, bande(g + 14, 9, 0)); const a = crevasse(t, 15); t.go(15, 6).flat(16); // le grand pont : quatre segments par file
       for (let i = 0; i < 4; i++) for (const c of [-1, 1]) pont(t, a + i * 3.75 + (i ? 0.8 : 0), a + (i + 1) * 3.75 - (i < 3 ? 0.8 : 0), c < 0 ? -4.4 : 0.02, c < 0 ? -0.02 : 4.4, { tient: 0.75 });
       t.edel(a - 4, a + 18, 6, { l: 2 }); t.spot(t.s - 4, 0); }
     /* 3. Le Damier : 150 m à 28 %, la ligne se choisit case par case */
     t.mark('Le Damier'); t.edges('neve', 'talus').bend(30, 120);
-    { const a = t.s; t.go(150, 28); glace(t, a + 12, a + 136, 0.36, damier(a + 14, 11.5, 3.5, 0.45)); t.edel(a + 20, a + 134, 8); t.spot(a + 44, 0).spot(a + 90, 0).spot(a + 142, 0); }
-    t.edges(null, 'vide').go(17, 44, { ease: 5 }).step(-1.2).go(9, -22, { ease: 0 }).flat(20); t.spot(t.s - 9, 0);
+    { const a = t.s; t.go(140, 28); glace(t, a + 12, a + 132, 0.36, damier(a + 14, 11.5, 3.5, 0.45)); t.edel(a + 20, a + 130, 8); t.spot(a + 44, 0).spot(a + 90, 0).spot(a + 136, 0); glisseur(t, a + 68); glisseur(t, a + 119, { ph: 3 }); }
+    /* La Combe : longue descente technique, on dose le frein sur la neige avant chaque plaque */
+    t.go(15, 42, { ease: 5 }).step(-0.9); t.mark('La Combe');
+    { const a = t.s; t.go(118, -21, { ease: 4 }).flat(12); glace(t, a + 38, a + 56, GLACE, bande(a + 47, 9, 0.5)); glace(t, a + 84, a + 104, GLACE, lac(a + 94, 2.4, 9, 3.6)); glisseur(t, a + 70, { per: 6.5 }); congere(t, a + 98, -2.8); t.edel(a + 76, a + 112, 4, { l: 0 }); t.spot(a + 28, 0).spot(a + 62, 0).spot(t.s - 6, 0); }
+    t.edges(null, 'vide');
     /* 4. Couloir des Tours : on passe dessous, ou on attend que la flèche se brise */
     t.mark('Couloir des Tours'); t.edges('serac');
-    { const a = t.s; t.go(84, 19); tour(t, a + 56, { avant: 48 }); t.edel(a + 47, a + 66, 5, { l: 3.9 }); t.spot(a + 26, 0).spot(a + 76, 2); t.bend(-24, 110); }
+    { const a = t.s; t.go(84, 19); tour(t, a + 56, { avant: 48 }); t.edel(a + 47, a + 66, 5, { l: 3.9 }); t.spot(a + 26, 0).spot(a + 76, 2); stalactites(t, a + 16); t.bend(-24, 110); }
     { const a = t.s; t.go(112, 28); glace(t, a + 8, a + 34, GLACE, lac(a + 21, 2.4, 12, 3.8)); tour(t, a + 46); glace(t, a + 56, a + 78, GLACE, bande(a + 67, 11, 0.5)); tour(t, a + 92); t.spot(a + 40, -2).spot(a + 84, 1);
       t.edel(a + 38, a + 52, 3, { l: -1.5 }).edel(a + 84, a + 98, 3, { l: -1.5 }); }
     /* 5. L'Avalanche : lac gelé troué de puits, puis la pente craque dans le dos */
-    t.go(6, 4, { ease: 3 }).step(-0.8).flat(8, { ease: 0 }); t.mark("L'Avalanche"); t.edges('mont', 'talus').width(6.2);
+    t.go(6, 4, { ease: 3 }).step(-0.8).edges('mont', 'talus'); { const a = dunes(t, 3, 26, 26, -6); t.flat(14); t.spot(a + 26, 0).spot(a + 66, 0); }
+    t.mark("L'Avalanche"); t.width(6.2);
     { const a = t.s; t.flat(98); const P = [[a + 27, -3.2], [a + 51, 3.2], [a + 75, -3.2]], margelle = (s, l) => Math.min(...P.map(([x, z]) => (Math.hypot((s - x + 3.5) / 11.5, (l - z) / 4) - 1) * 4));   // neige tassée autour des puits : on peut encore s'écarter
       glace(t, a + 6, a + 88, GLACE, (s, l) => Math.min(9, s - a - 7, a + 87 - s, margelle(s, l)) + bord(s, l)); for (const [x, z] of P) puits(t, x, z, 3.8, 2);
       t.edel(a + 23, a + 31, 3, { l: 2.4 }).edel(a + 47, a + 55, 3, { l: -2.4 }).edel(a + 70, a + 78, 3, { l: 2.4 }); t.spot(t.s - 8, 0); }
     t.edges('mont', 'vide').width(5.7);
-    { const a = t.s, A = gl.av = { id: 'av', c: [a, a + 60, a + 120, a + 180, a + 240, a + 290], s0: a, fin: 0 };
-      t.go(100, 21).go(6, 4, { ease: 3 }).step(-0.9).flat(9, { ease: 0 }).go(96, 27).flat(14, { ease: 3 }).go(76, 22); tremplin(t, t.s, 9, 1.3); t.go(9, 16); const r = t.s; crevasse(t, 7, { prof: 40 }); t.step(-0.7).go(7, 0, { ease: 0 }).flat(26);
-      glace(t, a + 38, a + 62, GLACE, lac(a + 50, -2.4, 11, 3.6)); glace(t, a + 128, a + 146, GLACE, bande(a + 137, 8, 0.5)); glace(t, a + 168, a + 194, GLACE, lac(a + 181, 2.8, 12, 3.6)); glace(t, a + 246, a + 270, GLACE, lac(a + 258, -2.6, 11, 3.6));
-      t.spot(a + 70, 1.5).spot(a + 116, 0).spot(a + 160, 0).spot(a + 212, -1).spot(a + 274, 1.5); t.edel(a + 42, a + 58, 3, { l: 2.8 }).edel(a + 172, a + 190, 3, { l: -2.8 }).edel(r - 5, r + 12, 6, { arc: 2.2, v: 2 });
+    { const a = t.s, A = gl.av = { id: 'av', c: [0, 60, 120, 180, 240, 300].map((x) => a + x), s0: a, fin: 0 };
+      t.go(92, 21).go(5, 4, { ease: 3 }).step(-0.7); const d = t.s; t.go(52, -16, { ease: 3 }); const m = t.s; t.go(92, 27).flat(12, { ease: 3 }); const f = t.s; t.go(64, 22); tremplin(t, t.s, 9, 1.3); t.go(9, 16); const r = t.s; crevasse(t, 7, { prof: 40 }); t.step(-0.7).go(7, 0, { ease: 0 }).flat(26);   // la fuite plonge dans un creux : l'élan gagné sert à remonter
+      glace(t, a + 38, a + 62, GLACE, lac(a + 50, -2.4, 11, 3.6)); glace(t, d + 20, d + 40, GLACE, lac(d + 30, 2.7, 9, 3.4)); glace(t, m + 46, m + 72, GLACE, lac(m + 59, 2.8, 12, 3.6)); glace(t, f + 24, f + 48, GLACE, lac(f + 36, -2.6, 11, 3.6)); congere(t, f + 46, 2.9);
+      t.spot(a + 70, 1.5).spot(d + 14, 0).spot(m + 8, 0).spot(m + 42, 0).spot(m + 86, -1).spot(f + 54, 1.5); t.edel(a + 42, a + 58, 3, { l: 2.8 }).edel(d + 22, d + 44, 3, { l: -2.4 }).edel(m + 50, m + 68, 3, { l: -2.8 }).edel(r - 5, r + 12, 6, { arc: 2.2, v: 2 });
       A.c.forEach((s, i) => t.trigger({ id: A.id + i, s0: s, s1: s + 3 })); A.fin = r + 1.5; gl.fx.push({ id: 'av0', at: 0.05, k: 'craque', s: a - 10, l: -22, y: t.baseH(a) + 10 }, { id: 'av0', at: 0.5, k: 'impact', s: a - 24, l: -26, y: t.baseH(a) + 8, h: 8 });
       t.hazard({ kind: 'avalanche', why: 'avalanche', ko: 0.18, drag: 1.2, buoy: 5, s0: (T, w) => { const q = front(w, A); return q.age > 3.5 ? 1e9 : Math.max(q.f - 24, A.s0 - 48 - (w.coop ? 16 : 0)); }, s1: (T, w) => front(w, A).f, depth: (T, s, y, l, w) => (front(w, A).f + biaisAv(l) - s) * 0.5 }); }
     /* 6. La Cordée : porte à deux, puis la dalle polie et son ruban de neige, la glissoire, le grand saut */
@@ -384,25 +392,24 @@ export default {
     { t.bend(20, 100); const a = t.s; t.go(97, 33).bend(-22, 84).go(7, 33); const ruban = (s) => { const k = Math.sin((s - a - 8) / 84 * TAU); return 3.05 * Math.sign(k) * Math.min(1, Math.abs(k) * 1.55) ** 1.25 * smooth(a + 4, a + 22, s); }; gl.ruban = { s0: a, s1: a + 104, f: ruban };
       glace(t, a + 6, a + 97, POLIE, (s, l) => Math.abs(l - ruban(s)) - 1.5); for (let k = 0; k < 9; k++) t.edel(a + 14 + k * 9, 0, 1, { l: ruban(a + 14 + k * 9) }); }
     t.edges(null, 'vide').flat(12, { ease: 4 }); t.spot(t.s - 6, 0);   // le virage finit au ras de la crevasse : on s'envole droit
-    { const a = t.s; t.go(50, -24, { ease: 7 }); glace(t, a + 10, a + 48, GLACE, (s, l) => Math.min(2.6 - Math.abs(l - 0.4), s - a - 11, a + 47 - s) + bord(s, l)); t.edel(a + 8, a + 40, 5, { l: -3.8 }); }
-    { t.flat(6, { ease: 3 }); tremplin(t, t.s, 8, 1.5); t.flat(8); const a = crevasse(t, 7, { prof: 40 }); t.step(-0.8).flat(7, { ease: 0 }).flat(44); t.edel(a - 4, a + 20, 8, { arc: 3, v: 2 }); t.spot(t.s - 8, 0); }
+    { const a = t.s; t.go(84, -23, { ease: 7 }); glace(t, a + 10, a + 78, GLACE, (s, l) => Math.min(2.6 - Math.abs(l - 0.4), s - a - 11, a + 77 - s) + bord(s, l)); t.edel(a + 10, a + 70, 6, { l: -3.8 }); t.spot(a + 40, -3.4); }   // toboggan de glace, neige sur les bords pour freiner
+    { t.flat(6, { ease: 3 }); tremplin(t, t.s, 8, 1.5); t.flat(8); const a = crevasse(t, 7, { prof: 40 }); t.step(-0.8).flat(7, { ease: 0 }).flat(46); t.edel(a - 4, a + 20, 8, { arc: 3, v: 2 }); t.spot(t.s - 8, 0); }
+    { t.edges('neve', 'talus'); const a = dunes(t, 2, 36, 30); t.flat(10); t.spot(a + 36, 0).spot(t.s - 5, 0); }   // deux grosses dunes
     /* 7. Le Balcon : dévers glacé, rafales, vide */
     t.mark('Le Balcon'); t.width(4.7).edges('balcon', 'vide').bend(-30, 140);
     { const a = t.s; t.cross(96, 12, { s: a + 14 }); t.go(118, 17); glace(t, a + 34, a + 60, GLACE, lac(a + 47, 1.5, 12, 4.1)); glace(t, a + 80, a + 108, GLACE, lac(a + 94, 1.2, 13, 4.7)); rafales(t, a + 6, a + 126, { amp: 2.9, dir: 1, per: 5.2, on: 1.8 }); t.spot(a + 69, -1.5).spot(a + 114, 0);   // un trottoir de neige reste contre la paroi
       gl.fleches.push({ s: a + 11, l: 0.4 }, { s: a + 20, l: 0.4 }, { s: a + 71, l: 0.6 }); gl.liseres.push({ s0: a + 26, s1: a + 112, c: 1 }); t.edel(a + 38, a + 56, 4, { l: 2.5 }).edel(a + 84, a + 104, 4, { l: 2.4 }); }
-    { t.flat(16); const a = t.s; tremplin(t, a + 27, 7, 0.8); t.go(34, 13); crevasse(t, 5.5); t.go(5.5, 0, { ease: 0 }).go(92, 26); t.spot(a + 14, 0); t.edel(a + 31, a + 46, 5, { arc: 1.7, v: 2 }); glace(t, a + 58, a + 118, GLACE, damier(a + 58, 9.5, 3.2, -0.4)); t.spot(a + 54, 0).spot(a + 92, 0);
+    { t.flat(16); const a = t.s; stalactites(t, a - 8, { L: [2, -2.3, 0.7] }); boules(t, a + 40, a + 130, { v: 6.5, ph: 3, l: 2.1 }); tremplin(t, a + 27, 7, 0.8); t.go(34, 13); crevasse(t, 5.5); t.go(5.5, 0, { ease: 0 }).go(92, 26); t.spot(a + 14, 0); t.edel(a + 31, a + 46, 5, { arc: 1.7, v: 2 }); glace(t, a + 58, a + 118, GLACE, damier(a + 58, 9.5, 3.2, -0.4)); t.spot(a + 54, 0).spot(a + 92, 0);
       rafales(t, a + 48, a + 126, { amp: 2.8, dir: -1, per: 4.6, on: 1.6, ph: 2 }); }
     /* 8. Le Rempart : escalier de glace (pas d'élan sur les paliers), dernière rampe, puis le mur */
-    t.width(LARGE).edges('neve', 'talus').go(5, 6, { ease: 2 }).step(-0.9).go(10, -16, { ease: 0 }).flat(22); t.spot(t.s - 12, 0); t.mark('Le Rempart'); t.bend(28, 150);
+    t.width(LARGE).edges('neve', 'talus').go(5, 6, { ease: 2 }).step(-0.9); t.mark('Le Rempart');
+    { const a = t.s; t.go(76, -25, { ease: 3 }).flat(9, { ease: 5 }); glace(t, a + 24, a + 44, GLACE, lac(a + 34, 2.5, 9, 3.6)); t.edel(a + 26, a + 66, 3, { l: -2, l2: 0 }); t.spot(a + 16, 0).spot(a + 62, -1); }   // creux-élan : ne pas freiner, le mur attend en bas
+    t.bend(28, 150);
     for (let i = 0; i < 3; i++) { const a = t.s, c = i % 2 ? -1 : 1; t.go(13, 46 + i * 3, { ease: 4 }).flat(19, { ease: 3 }); glace(t, a + 14, a + 30, GLACE, (s, l) => Math.min(l * c + 3, s - a - 14.5, a + 29.5 - s) + bord(s, l) * 0.4); t.edel(a + 16, a + 30, 3, { l: -4.1 * c }); if (i === 1) t.spot(a + 24, -4 * c); }
-    t.edges(null, 'vide'); { const a = t.s; t.go(116, 32); glace(t, a + 12, a + 34, GLACE, lac(a + 23, -2.6, 10, 3.6)); glace(t, a + 34, a + 56, GLACE, lac(a + 45, 2.8, 10, 3.4)); tour(t, a + 72, { avant: 34 }); glace(t, a + 82, a + 98, GLACE, bande(a + 90, 8, 0.5)); t.spot(a + 6, 0).spot(a + 58, -1.5).spot(a + 100, 0);
+    { const a = dunes(t, 2, 28, 30); t.flat(6); t.spot(a + 28, 0); }
+    t.edges(null, 'vide'); { const a = t.s; t.go(116, 32); congere(t, a + 23, 2.7); glace(t, a + 12, a + 34, GLACE, lac(a + 23, -2.6, 10, 3.6)); glace(t, a + 34, a + 56, GLACE, lac(a + 45, 2.8, 10, 3.4)); tour(t, a + 72, { avant: 34 }); glace(t, a + 82, a + 98, GLACE, bande(a + 90, 8, 0.5)); t.spot(a + 6, 0).spot(a + 58, -1.5).spot(a + 100, 0);
       t.edel(a + 15, a + 33, 3, { l: 2.6 }).edel(a + 37, a + 55, 3, { l: -2.6 }).edel(a + 67, a + 79, 3, { l: 3.6 }); }
-    t.flat(20, { ease: 4 }).edges('vide'); t.go(26, 52, { ease: 6 }).edges('terrasse').go(10, 10, { ease: 3 }).flat(10); t.summit(); t.flat(80);
-    /* Obstacles posés sur le tracé fini : ni relief ni bidon modifiés */
-    congere(t, 102, 2.9); congere(t, 147, -2.8); congere(t, 479, -2.9); congere(t, 1366, 2.9); congere(t, 2134, 2.7);
-    boules(t, 238, 340); boules(t, 1884, 1974, { v: 6.5, ph: 3, l: 2.1 });
-    glisseur(t, 660); glisseur(t, 711, { ph: 3 });
-    stalactites(t, 804); stalactites(t, 1836, { L: [2, -2.3, 0.7] }); stalactites(t, 2239);
+    t.flat(14, { ease: 4 }).edges('vide'); stalactites(t, t.s - 14); t.go(26, 52, { ease: 6 }).edges('terrasse').go(10, 10, { ease: 3 }).flat(10); t.summit(); t.flat(80);
   },
   /** L'arête sommitale : corniches de plus en plus étroites, vent de plus en plus fort, crevasses de plus en plus larges. */
   endless(t, k, r) {
@@ -416,7 +423,9 @@ export default {
       () => { const a = t.s; t.bumps(66, { amp: 0.7 + Math.min(q, 6) * 0.06, wave: 13 }); t.go(66, 12 + q * 0.5); for (let i = 0; i < 4; i++) glace(t, a + 10 + i * 13, a + 19 + i * 13, GLACE, bande(a + 14.5 + i * 13, 6, i % 2 ? 0.5 : -0.5)); t.flat(12); t.spot(t.s - 4, 0); t.edel(a + 6, a + 58, 5, { dy: 1.6 }); },                                            // dos de baleine verglacés
     ];
     for (let i = M.length; i--;) { const j = Math.floor(r() * (i + 1)); [M[i], M[j]] = [M[j], M[i]]; }
-    t.edges('vide', 'vide').width(L).bend(c * 26, 150); M[0](); t.flat(12); const p1 = t.s - 7; M[1](); t.flat(12); const p2 = t.s - 11; t.bend(-c * 26, 150); M[2](); t.flat(12); const p3 = t.s - 7; M[3](); const p4 = t.s + 16; t.width(L + 1).go(30, 8).flat(18); t.spot(t.s - 9, 0);
+    t.edges('vide', 'vide').width(L).bend(c * 26, 150); M[0](); t.go(5, 5, { ease: 3 }).step(-0.6); const d = t.s, D = 54 + Math.min(q, 8) * 3; t.go(D, -17 - Math.min(q, 8), { ease: 3 }).flat(14, { ease: 5 }); glace(t, d + 18, d + 38, GLACE, lac(d + 28, -c * L * 0.5, 9, L * 0.6)); t.edel(d + 14, d + 44, 4, { l: c * L * 0.4 }); t.spot(d + 24, 0).spot(t.s - 5, 0); const p1 = t.s - 9;   // descente-élan
+    M[1](); t.flat(12); const p2 = t.s - 11; t.bend(-c * 26, 150); { const a = dunes(t, 3, 28 + (k % 3) * 4, 26 + Math.min(q, 8), 2); t.spot(a + 28, 0); t.flat(12); t.spot(t.s - 4, 0); }   // dunes de crête
+    M[2](); t.flat(12); const p3 = t.s - 7; M[3](); const p4 = t.s + 16; t.width(L + 1).go(30, 8).flat(18); t.spot(t.s - 9, 0);
     // obstacles : tirés de k et non de r(), pour garder exactement la même arête
     congere(t, p1, k % 2 ? 1.6 : -1.6, { b: 1.7, drag: 2.4 + q * 0.12 }); if (k % 2) congere(t, p3, -1.6, { b: 1.7 }); else stalactites(t, p2, { L: [-L * 0.5, L * 0.45, -0.3] }); glisseur(t, p4, { A: Math.max(1.8, L - 1.5), per: Math.max(4.2, 6 - q * 0.15), ph: hash(k, 98) * 6 });
     if (pente !== null && k > 1) boules(t, pente + 4, pente + 82, { v: 6 + q * 0.2, ph: hash(k, 99) * 9, l: L * 0.5 });

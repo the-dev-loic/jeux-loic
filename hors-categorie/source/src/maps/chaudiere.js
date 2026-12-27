@@ -7,7 +7,7 @@ import { COLS } from '../core/terrain.js';
 const cyc = (t, c) => { const u = (t / c.T + c.ph) % 1; return u < 0 ? u + 1 : u; };
 /** 0 = calme (pendant la part `o` du cycle), 1 = plein souffle. La lave monte lentement : c'est l'avertissement. */
 const souffle = (t, c) => { const u = cyc(t, c); return smooth(c.o, c.o + (c.kind === 'coulee' ? 0.18 : 0.1), u) * smooth(1, 0.92, u); };
-const PROF = 0.7, LAC = 15, COL = 695;             // profondeur des rigoles ; lac sous la lèvre ; altitude relative du col (décor)
+const PROF = 0.7, LAC = 15, COL = 501;             // profondeur des rigoles ; lac sous la lèvre ; altitude relative du col (décor)
 /** Niveau de lave au-dessus du fond de la rigole ; la pulsation descend de la montagne vers la vallée. */
 const niveau = (t, c, l) => lerp(-0.35, 0.62, souffle(t - (l + 6) / 14, c));
 
@@ -61,11 +61,15 @@ function lateral(t, s, { T = 4.6, ph = 0, o = 0.6, a = 15, R = 1.7 } = {}) {
 const cendre = (t, s0, s1, o = {}) => t.surface(s0, s1, { roll: 0.13, paint: 'a', name: 'cendre', ...o });
 
 /* ================= verbes de tracé (avancent le curseur) ================= */
-const palier = (t, len = 16, pct = 9, l = 0) => t.go(len, pct).spot(t.s - Math.min(6, len / 2), l);
+const palier = (t, len = 14, pct = 9, l = 0) => t.go(len, pct).spot(t.s - Math.min(6, len / 2), l);
+/** Coussins de lave : n collines de h m, une tous les w m. Trop vite, on décolle à chaque sommet. */
+const coussins = (t, n, h, w, l = 0) => { const N = Math.round(w * 2), a = t.s; t.go(4, 0, { ease: 4 }); for (let i = 0; i < n; i++) for (let j = 0; j < N; j++) t.go(0.5, 100 * Math.PI * h / w * Math.sin((j + 0.5) / N * 6.28319), { ease: 0 }); for (let i = 0; i < n; i++) { const c = a + 4 + w * (i + 0.5); t.spot(c, l).edel(c - w * 0.22, c + w * 0.3, 4, { arc: 0.9 }); } return t; };
+/** Vraie descente, entrée et sortie arrondies. */
+const plonge = (t, len, pct, l = 0) => { const a = t.s; t.go(len, -pct, { ease: 14 }); for (let d = 22; d < len - 8; d += 44) t.spot(a + d, l); return t.edel(a + 12, a + len - 6, Math.round(len / 9), { l }); };
 /** Montée semée d'obstacles : [décalage, l, phase] */
 const seme = (t, len, pct, pose, L, o = {}) => { const a = t.s; t.go(len, pct); L.forEach(([d, l, ph]) => pose(t, a + d, l, { ph, ...o })); return t; };
 /** Palier traversé par une coulée, crête adoucie pour garder les roues au sol avant la lave. */
-function passage(t, ph, { avant = 18, apres = 9, pct = 7, L = 6, l = 0, ...c } = {}) { const a = t.s; t.go(avant + L + 3 + apres, pct, { ease: 13 }).spot(a + avant - 6, l); coulee(t, a + avant, { L, ph, ...c }); return t; }
+function passage(t, ph, { avant = 18, apres = 7, pct = 7, L = 6, l = 0, ...c } = {}) { const a = t.s; t.go(avant + L + 3 + apres, pct, { ease: 13 }).spot(a + avant - 6, l); coulee(t, a + avant, { L, ph, ...c }); return t; }
 /** Gouffre à colonnes de basalte : elles s'enfoncent après le passage, puis remontent. */
 function orgues(t, n, { pas = 3.2, hx = 1.38, hz = 2.6, l = () => 0, delai = 0.4, pct = 6 } = {}) {
   const L = n * pas + 0.5, s = t.s + 0.5; t.go(L + 1, pct, { ease: 4 }); gouffre(t, s, L); const pitch = Math.atan(pct / 100);
@@ -274,19 +278,12 @@ function comble(t) { const S = [...t.spots].sort((a, b) => a.s - b.s); for (let 
 /** Sons déduits des obstacles posés. */
 const bruits = (D) => D.flatMap((c) => c.kind === 'coulee' ? [{ name: 'lave', type: 'boucle', s: c.s, l: 0, range: 42, when: (t) => 0.3 + 0.7 * souffle(t, c) }] : c.kind === 'gouffre' ? [{ name: 'lave', type: 'boucle', s: c.s, l: 0, range: 38, when: () => 0.7 }] : c.kind === 'roule' ? [{ name: 'roche', type: 'coup', s: c.s, l: c.l, range: 60, when: (t) => { const u = cyc(t, c) * c.T; return u < 0.5 ? 1 : 0; } }] : c.kind === 'arche' ? [{ name: 'craquement', type: 'coup', s: c.s, l: 0, range: 70, when: (t, w) => { const u = w ? w.since(c.id) : -1; return u >= 0 && u < 0.6 ? 1 : 0; } }, { name: 'roche', type: 'coup', s: c.s, l: 0, range: 70, when: (t, w) => { const u = w ? w.since(c.id) - CRAQUE - 0.85 : -1; return u > 0 && u < 0.5 ? 1 : 0; } }] : c.kind === 'geyser' || c.kind === 'lateral' ? [{ name: 'geyser', type: 'coup', s: c.s, l: c.l, range: 60, when: (t) => souffle(t, c) }] : c.kind === 'bombe' ? [{ name: 'roche', type: 'coup', s: c.s, l: c.l, range: 55, when: (t) => { const u = cyc(t, c) * c.T - CHUTE; return u > 0 && u < 0.4 ? 1 : 0; } }] : []);
 
-/** Obstacles des longues montées. Posés après comble() : ils ne déplacent ni la piste ni les bidons. */
-function renforts(t) {
-  roule(t, 148, 196, -2.7, { ph: 0.2 }); vague(t, 250); // apprentissage, bourrelet côté vallée
-  roule(t, 486, 536, -2.7, { ph: 0.1 }); roule(t, 486, 536, 2.7, { ph: 0.6 }); arche(t, 652);
-  arche(t, 812); lateral(t, 846, { ph: 0.1 }); lateral(t, 924, { ph: 0.5 }); lateral(t, 1160, { ph: 0.2 }); roule(t, 1212, 1258, 2.7, { ph: 0.4 });
-  arche(t, 1334); vague(t, 1424, { ph: 0.6 }); lateral(t, 1524, { ph: 0.7 }); vague(t, 1604, { ph: 0.1 });
-  roule(t, 1822, 1876, -2.7, { ph: 0.1 }); roule(t, 1822, 1876, 2.7, { ph: 0.6 }); arche(t, 2140); vague(t, 2236, { ph: 0.4 }); lateral(t, 2300, { ph: 0.3 });
-}
-
 /* ================= bords propres à la map ================= */
 const EDGES = {
   // orgues basaltiques : gradins en marches, décalés par blocs de 3 m
   orgue: (d, s) => { const k = Math.floor(s / 7), g = (a, h, i) => h * (0.8 + 0.5 * hash(k, i)) * smooth(a, a + 0.6, d + hash(k, i, 3) * 1.1); return g(1.4, 1.7, 1) + g(6, 1.9, 2) - 0.34 * Math.max(d - 11, 0); },
+  // ourlet bas des descentes : retient un peu, ne cache pas la piste à la caméra
+  ourlet: (d) => (d < 1.4 ? 0.4 * Math.sin(Math.PI * Math.min(d / 1.4, 0.5)) : 0.4 - 1.5 * Math.min(d - 1.4, 16) - 0.62 * Math.max(d - 17.4, 0)),
   flanc: (d, s) => 0.85 * Math.min(d, 2.2) + 0.26 * clamp(d - 2.2, 0, 7) - 0.25 * Math.max(d - 11, 0) + noise2(s * 0.045, d * 0.07, 5) * Math.min(d, 20) * 0.13,
   falaise: (d, s) => 1.5 * Math.min(d, 1.6) + 2.2 * clamp(d - 1.6, 0, 1.6) - 0.26 * Math.max(d - 6, 0) + noise2(s * 0.08, d * 0.12, 6) * Math.min(d, 9) * 0.22,
 };
@@ -303,31 +300,34 @@ export default {
   } },
   build(t) {
     let a; teinte(t); const soufre = (d, L = 24) => t.deco.push({ kind: 'soufre', s: t.s + d, L }), source = (s, l, r) => t.deco.push({ kind: 'source', s, l, r });
-    /* 1 — Les Cendres roses : la cendre, un geyser seul, une coulée seule, un premier mur */
-    t.mark('Les Cendres roses').edges('flanc', 'talus').go(36, 18); source(74, -13, 5.5); source(150, -12.5, 4.6); source(163, -16, 3); source(238, -13, 5); a = t.s; cendre(t, a + 3, a + 46, { l1: -0.7 }); t.edel(a + 6, a + 44, 7, { l: 2.7 }); t.go(50, 31);
-    palier(t, 20, 8, -2); geyser(t, t.s - 9, 1.8, { R: 1.5 }); t.bend(-45, 90).go(56, 40); passage(t, 0.1, { L: 4.5, o: 0.6 }); t.go(44, 43).edel(t.s - 40, t.s - 4, 5, { l: 1.6, l2: -1.6 }); palier(t);
-    a = t.s; cendre(t, a + 2, a + 24, { roll: 0.12 }); t.go(26, 25).go(10, 12).go(30, 50); palier(t);
-    /* 2 — Les Orgues : escaliers de basalte et colonnes qui lâchent */
-    t.mark('Les Orgues').edges('orgue', 'vide'); for (let i = 0; i < 7; i++) t.go(4.5, 25, { ease: 1.5 }).step(0.32); t.go(32, 48); palier(t, 18); orgues(t, 4); t.edel(t.s - 14, t.s, 5); palier(t, 14);
-    t.bend(58, 74).rough(40, { amp: 0.22, scale: 2.2 }).go(58, 44); palier(t, 20, 8, 2); geyser(t, t.s - 9, -0.4, { R: 1.8, T: 5, ph: 0.3 }); for (let i = 0; i < 9; i++) t.go(3.2, 33, { ease: 1.5 }).step(0.32);
-    palier(t, 18); orgues(t, 5, { hz: 2.1, l: (i) => (i % 2 ? 1 : -1) }); palier(t, 14).edel(t.s - 31, t.s - 15, 5); t.go(28, 55); palier(t);
-    /* 3 — La Corniche au soufre : étroite, geysers en quinconce, dévers vers le vide, brèche à sauter */
-    t.mark('La Corniche au soufre').edges('falaise', 'vide').width(3.75).bend(-64, 82); soufre(14); soufre(38); soufre(74, 30); soufre(128); soufre(168, 30); seme(t, 64, 36, geyser, [[27, -1.7, 0], [48, 1.7, 0.45]], { R: 1.45, T: 4.4 }); t.edel(t.s - 43, t.s - 30, 4, { l: 1.6 }).edel(t.s - 22, t.s - 9, 4, { l: -1.6 }); palier(t, 14); t.go(28, 50); palier(t, 14, 10);
-    a = t.s; t.cross(50, 9).go(54, 37); t.edel(a + 6, a + 48, 8, { l: 2.6 }); t.bend(60, 78); palier(t, 14); a = t.s; t.ramp(6, 0.9, { s: a + 1 }).go(22, 9); t.gap(5, { s: a + 7 }); t.edel(a + 5, a + 15, 5, { arc: 1.6 }); t.go(54, 43); passage(t, 0.55, { L: 5.5 }); t.go(28, 52); palier(t);
-    /* 4 — Les Pulsations : cinq coulées sur des marches */
-    t.mark('Les Pulsations').width(5.25).edges('flanc', 'vide').bend(-60, 78); source(t.s + 60, -13, 5.2); source(t.s + 73, -16.5, 3.4); source(t.s + 138, -12.5, 4.4); source(t.s + 214, -13.5, 5.6); passage(t, 0); t.go(38, 46); passage(t, 0.2, { L: 6.5, pct: 9 }); t.rough(30, { amp: 0.2, scale: 2 }).go(36, 46);
-    a = t.s; t.ramp(7, 1.5, { s: a + 13, l0: 0.6 }); passage(t, 0.75, { avant: 20, L: 6.5, T: 5.8, l: -2 }); t.edel(a + 17, a + 30, 6, { l: 2.7, arc: 2.2 }); t.go(48, 43); passage(t, 0.2, { apres: 0 }); t.edel(t.s, t.s + 5, 3, { v: 2 }); passage(t, 0.7, { avant: 5 }); t.bend(30, 72).go(28, 54); palier(t);
-    /* 5 — Les Souffleurs : la vapeur porte */
-    t.mark('Les Souffleurs').edges('orgue', 'vide').go(28, 24); marche(t, 1.4, 0); palier(t, 14); t.go(48, 45).go(22, 12); marche(t, 1.7, 0.35); palier(t, 20, 8, 2); geyser(t, t.s - 7, -0.6, { R: 1.8, ph: 0.6 }); t.go(48, 45);
-    palier(t); envol(t, 0.1); palier(t); t.edges('orgue', 'talus').bend(-34, 80).go(46, 44).go(16, 10); marche(t, 1.3, 0.7).go(18, 10); marche(t, 1.3, 0.2, { rampe: 13 }); palier(t);
-    /* 6 — Le Verrou : la porte à deux, puis trois ressauts de cendre */
-    t.mark('Le Verrou').edges('flanc', 'talus'); source(t.s + 30, -13, 5); source(t.s + 152, -13.5, 5.4); source(t.s + 166, -17, 3.2); t.go(46, 39).spot(t.s - 2); a = t.s; t.flat(36).gate(a + 22); for (const q of t.triggers) if (q.hold) { if (q.l0 === 0.3) q.l0 = -0.02; if (q.l1 === -0.3) q.l1 = 0.02; } a = t.s; cendre(t, a + 2, a + 46, { roll: 0.12 }); for (let i = 0; i < 3; i++) t.go(11, 61 + i, { ease: 4 }).go(5, 10, { ease: 3 }); t.edel(a + 6, a + 46, 6); palier(t, 14); t.bend(60, 78).go(60, 44); palier(t);
-    /* 7 — La Grêle de pierre : les bombes, puis les bombes et la lave */
-    t.mark('La Grêle de pierre').width(4.9); seme(t, 58, 38, bombe, [[17, -2, 0], [32, 1.9, 0.4], [47, -1.4, 0.75]]); t.edel(t.s - 46, t.s - 34, 4, { l: 1.4 }).edel(t.s - 31, t.s - 19, 4, { l: -1.4 }).edel(t.s - 16, t.s - 4, 4, { l: 1.6 }); palier(t); seme(t, 48, 46, bombe, [[15, 1.6, 0.2], [32, -1.8, 0.6]]); t.edges('flanc', 'vide'); passage(t, 0.3, { L: 6.5 });
-    t.bend(-60, 78); seme(t, 56, 41, bombe, [[13, 0, 0.1], [29, 2.2, 0.5], [45, -2.2, 0.85]]); t.edel(t.s - 48, t.s - 38, 3, { l: -2.4 }).edel(t.s - 32, t.s - 22, 3, { l: -0.6 }).edel(t.s - 16, t.s - 6, 3, { l: 0.8 }); palier(t, 20); t.go(26, 58); palier(t, 18);
-    /* 8 — Le Dernier Souffle : l'arête, tout à la fois, puis le mur */
-    t.mark('Le Dernier Souffle').edges('vide', 'vide').width(4.2).bend(50, 90); orgues(t, 5, { hz: 2.2 }); t.edel(t.s - 16, t.s, 5); palier(t, 12); t.go(44, 44); palier(t, 22); geyser(t, t.s - 9, 0.4, { R: 1.7, ph: 0.5 }); t.go(48, 46); passage(t, 0.85, { apres: 18 }); t.edges('falaise');
-    t.go(25, 60, { ease: 6 }).go(20, 46).go(14, 18).width(7).edges('vide').go(12, 0); t.edel(t.s - 60, t.s - 26, 6).summit().flat(74); comble(t); renforts(t); this.sons = bruits(t.deco); this.sources = t.deco.filter((c) => c.kind === 'source').map((c) => [c.s, c.l, c.r]);
+    /* 1 — Les Cendres roses : la cendre, un geyser, une coulée, premiers coussins, premier creux-élan avant un mur */
+    t.mark('Les Cendres roses').edges('flanc', 'talus').go(36, 18); source(74, -13, 5.5); source(150, -12.5, 4.6); source(163, -16, 3); a = t.s; cendre(t, a + 3, a + 33, { l1: -0.7 }); t.edel(a + 6, a + 32, 5, { l: 2.7 }).go(36, 34);
+    palier(t, 20, 8, -2); geyser(t, t.s - 9, 1.8, { R: 1.5 }); t.bend(-45, 90); a = t.s; t.go(50, 42); roule(t, a + 6, a + 48, -2.7, { ph: 0.2 }); passage(t, 0.1, { L: 4.5, o: 0.6 }); coussins(t, 2, 3, 34); a = t.s; t.go(32, 45); vague(t, a + 18); palier(t);
+    t.edges('flanc', 'ourlet'); plonge(t, 56, 20); t.edges('flanc', 'talus'); a = t.s; cendre(t, a + 6, a + 20, { roll: 0.12, l1: -0.7 }); t.go(30, 54); palier(t);
+    /* 2 — Les Orgues : escaliers de basalte, colonnes qui lâchent, puis plongée dans un vieux cratère */
+    t.mark('Les Orgues').edges('orgue', 'vide'); for (let i = 0; i < 5; i++) t.go(4.5, 25, { ease: 1.5 }).step(0.32); t.go(28, 50); palier(t, 14); orgues(t, 4); t.edel(t.s - 14, t.s, 5); palier(t, 14);
+    t.bend(58, 74).rough(40, { amp: 0.22, scale: 2.2 }); a = t.s; t.go(48, 46); roule(t, a + 2, a + 46, -2.7, { ph: 0.1 }); roule(t, a + 2, a + 46, 2.7, { ph: 0.6 }); palier(t, 20, 8, 2); geyser(t, t.s - 9, -0.4, { R: 1.8, T: 5, ph: 0.3 }); for (let i = 0; i < 5; i++) t.go(3.2, 33, { ease: 1.5 }).step(0.32);
+    palier(t, 14); orgues(t, 5, { hz: 2.1, l: (i) => (i % 2 ? 1 : -1) }); palier(t, 14); a = t.s; t.go(26, 55); arche(t, a + 12); palier(t);
+    t.edges('flanc', 'ourlet'); source(t.s + 34, -12, 4.6); source(t.s + 88, -13, 6); source(t.s + 104, -17, 3.4); plonge(t, 118, 30);
+    /* 3 — La Corniche au soufre : étroite, geysers en quinconce, descente en dévers sous les jets, brèche à sauter */
+    t.mark('La Corniche au soufre').edges('falaise', 'vide').width(3.75).bend(-64, 82); soufre(24); soufre(48); soufre(84, 30); soufre(128); soufre(168, 30); t.go(12, 4); seme(t, 58, 38, geyser, [[25, -1.7, 0], [44, 1.7, 0.45]], { R: 1.45, T: 4.4 }); palier(t, 14); t.go(26, 52); palier(t, 14, 10);
+    a = t.s; t.cross(64, 7); plonge(t, 68, 15, 1.6); lateral(t, a + 24, { ph: 0.1, a: 12 }); lateral(t, a + 46, { ph: 0.6, a: 12 }); t.bend(60, 78); palier(t, 14); a = t.s; t.ramp(6, 0.9, { s: a + 1 }).go(22, 9); t.gap(5, { s: a + 7 }); t.edel(a + 5, a + 15, 5, { arc: 1.6 }); a = t.s; t.go(38, 46); arche(t, a + 22); passage(t, 0.55, { L: 5.5 }); t.go(26, 54); palier(t);
+    /* 4 — Les Pulsations : cinq coulées, et les coussins entre deux */
+    t.mark('Les Pulsations').width(5.25).edges('flanc', 'vide').bend(-60, 78); source(t.s + 60, -13, 5.2); source(t.s + 73, -16.5, 3.4); source(t.s + 138, -12.5, 4.4); source(t.s + 214, -13.5, 5.6); passage(t, 0); t.go(34, 48); passage(t, 0.2, { L: 6.5, pct: 9 }); coussins(t, 3, 3.6, 32);
+    a = t.s; t.go(28, 48); lateral(t, a + 17, { ph: 0.2 }); a = t.s; t.ramp(7, 1.5, { s: a + 13, l0: 0.6 }); passage(t, 0.75, { avant: 20, L: 6.5, T: 5.8, l: -2 }); t.edel(a + 17, a + 30, 6, { l: 2.7, arc: 2.2 }); a = t.s; t.go(46, 45); roule(t, a + 2, a + 44, 2.7, { ph: 0.4 }); this.vue.s = t.s + 15; passage(t, 0.2, { apres: 0 }); t.edel(t.s, t.s + 5, 3, { v: 2 }); passage(t, 0.7, { avant: 5 }); t.bend(30, 72); a = t.s; t.go(26, 55); arche(t, a + 22); palier(t);
+    /* 5 — Les Souffleurs : la vapeur porte ; descente avec saut en sortie */
+    t.mark('Les Souffleurs').edges('orgue', 'vide').go(28, 24); marche(t, 1.4, 0); palier(t, 14); a = t.s; t.go(36, 47); vague(t, a + 19, { ph: 0.6 }); t.go(20, 12); marche(t, 1.7, 0.35); palier(t, 20, 8, 2); geyser(t, t.s - 7, -0.6, { R: 1.8, ph: 0.6 });
+    t.edges('orgue', 'ourlet'); plonge(t, 74, 24); t.edges('orgue', 'talus'); a = t.s; t.ramp(8, 1.3, { s: a + 4 }).gap(5, { s: a + 12 }); t.edel(a + 10, a + 24, 5, { arc: 2 }).go(30, 3); a = t.s; t.go(36, 48); lateral(t, a + 21, { ph: 0.7 });
+    palier(t); envol(t, 0.1); palier(t); t.bend(-34, 80); a = t.s; t.go(40, 46); vague(t, a + 20, { ph: 0.1 }); t.go(16, 10); marche(t, 1.3, 0.7).go(18, 10); marche(t, 1.3, 0.2, { rampe: 13 }); palier(t);
+    /* 6 — Le Verrou : la porte à deux, trois ressauts de cendre, puis la dégringolade */
+    t.mark('Le Verrou').edges('flanc', 'talus'); source(t.s + 30, -13, 5); source(t.s + 152, -13.5, 5.4); source(t.s + 166, -17, 3.2); coussins(t, 3, 4.4, 38); t.go(26, 42).spot(t.s - 2); a = t.s; t.flat(36).gate(a + 22); for (const q of t.triggers) if (q.hold) { if (q.l0 === 0.3) q.l0 = -0.02; if (q.l1 === -0.3) q.l1 = 0.02; } a = t.s; cendre(t, a + 2, a + 46, { roll: 0.12 }); for (let i = 0; i < 3; i++) t.go(11, 61 + i, { ease: 4 }).go(5, 10, { ease: 3 }); t.edel(a + 6, a + 46, 6);
+    palier(t, 14); t.edges('flanc', 'ourlet'); plonge(t, 94, 27); t.edges('flanc', 'talus'); t.bend(60, 78).go(10, 4); a = t.s; t.go(46, 47); roule(t, a + 2, a + 44, -2.7, { ph: 0.1 }); roule(t, a + 2, a + 44, 2.7, { ph: 0.6 }); palier(t);
+    /* 7 — La Grêle de pierre : les bombes, sur la pente puis entre les coussins, puis avec la lave */
+    t.mark('La Grêle de pierre').width(4.9); seme(t, 48, 42, bombe, [[15, -2, 0], [32, 1.9, 0.4]]); t.edel(t.s - 36, t.s - 24, 4, { l: 1.4 }).edel(t.s - 20, t.s - 6, 4, { l: -1.4 }); palier(t); a = t.s; coussins(t, 3, 3.2, 34); bombe(t, a + 38, -1.8, { ph: 0.75 }); bombe(t, a + 72, 1.8, { ph: 0.25 });
+    seme(t, 40, 48, bombe, [[15, 1.6, 0.2], [32, -1.8, 0.6]]); t.edges('flanc', 'vide'); passage(t, 0.3, { L: 6.5 }); t.bend(-60, 78); seme(t, 52, 44, bombe, [[13, 0, 0.1], [29, 2.2, 0.5], [45, -2.2, 0.85]]); palier(t, 20); a = t.s; t.go(26, 58); arche(t, a + 10); palier(t, 18);
+    /* 8 — Le Dernier Souffle : l'arête et ses bosses, puis un dernier creux pour prendre le mur */
+    t.mark('Le Dernier Souffle').edges('vide', 'vide').width(4.2).bend(50, 90); orgues(t, 5, { hz: 2.2 }); t.edel(t.s - 16, t.s, 5); coussins(t, 2, 2.6, 30); a = t.s; t.go(34, 47); vague(t, a + 18, { ph: 0.4 }); palier(t, 20); geyser(t, t.s - 9, 0.4, { R: 1.7, ph: 0.5 }); a = t.s; t.go(34, 48); lateral(t, a + 20, { ph: 0.3 }); passage(t, 0.85, { apres: 12 }); t.edges('falaise');
+    plonge(t, 50, 18); t.go(4, 4).go(28, 60, { ease: 6 }).go(26, 47).go(14, 18).width(7).edges('vide').go(10, 0); t.edel(t.s - 60, t.s - 26, 6).summit().flat(74); comble(t); this.sons = bruits(t.deco); this.sources = t.deco.filter((c) => c.kind === 'source').map((c) => [c.s, c.l, c.r]);
   },
   /* La lèvre du cratère : elle ondule autour de l'altitude du col ; tout bat plus vite et plus serré avec k. */
   endless(t, k, r) {
@@ -339,9 +339,11 @@ export default {
       () => { va(24, 22 + q); palier(t, 12, 4); orgues(t, Math.min(8, 3 + Math.ceil(q / 2)), { hz: 2.2, pct: 3, delai: 0.4 - 0.015 * q }); },
       () => { const p = ph(); seme(t, 40, t.y > Y ? -14 : 26 + q, bombe, [[12, -1.4, p], [22, 1.5, p + 0.35], [33, 0, p + 0.7]], { T: T - 0.6 }); },
       () => { t.go(18, 8); marche(t, 1.2 + 0.05 * q, ph(), { l: 2.2, R: 2.1 }); palier(t, 12, 5); t.go(20, -16); },
+      () => { coussins(t, 3, 2.6 + 0.2 * q, 32); },
+      () => { t.go(36, 34); coussins(t, 1, 2.6, 30); plonge(t, t.y > Y + 14 ? 74 : 52, 24 + q * 0.5); }, // montée sèche, bosse, plongée
     ];
     for (let i = M.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [M[i], M[j]] = [M[j], M[i]]; }
-    for (const m of M) { palier(t, 16 + 4 * r(), 2, r() * 3 - 1.5); if (t.s - s0 < 380) m(); }
+    for (const m of M) { palier(t, 16 + 4 * r(), 2, r() * 3 - 1.5); if (t.s - s0 < 520) m(); }
     palier(t, 14, 2);
     V.forEach(([a, len, monte], i) => { const j = (k + i) % 4, p = hash(k, i, 9), m = a + len * 0.6; if (j === 0 && monte) roule(t, a + 2, a + len, p < 0.5 ? -2.2 : 2.2, { ph: p }); else if (j === 1) arche(t, m); else if (j === 2) lateral(t, m, { ph: p, T: T - 0.7 }); else vague(t, m, { ph: p, T: T - 0.3 }); });
     this.sons.push(...bruits(t.deco.filter((c) => c.s > s0)));

@@ -373,6 +373,9 @@ function sonner(L, t, s0) {
 const palier = (t, len, pct = 3) => t.go(len, pct, { ease: Math.min(5, len / 3) });
 const rampe = (t, len, pct) => t.go(len, pct, { ease: Math.min(7, len / 3) });
 const marche = (t, len = 9, pct = 72) => t.go(len, pct, { ease: 4 });
+/** Tas de gravats en enfilade : une bosse de h m par élément, onde de L m. Trop vite, on décolle d'une crête à l'autre. Bidon possible dans chaque creux. */
+const collines = (t, H, L, pct = 1) => { H.forEach((h, i) => { for (let x = 0.25; x < L; x += 0.5) t.go(0.5, pct + h * Math.PI / L * Math.sin(x / L * TAU) * 100, { ease: 0 }); if (i < H.length - 1) t.spot(t.s, 0); t.edel(t.s - L * 0.62, t.s - L * 0.38, 3, { arc: 0.8 }); }); return t; };
+const descente = (t, len, pct) => t.go(len, -pct, { ease: 9 });
 
 export default {
   id: 'carriere', name: 'Carrière de Minuit', cat: '1re catégorie', alt: 610,
@@ -430,42 +433,44 @@ export default {
     spot(2);
     rampe(t, 24, 36); t.step(0.2).bend(-12, 60); palier(t, 32); spot(16); rampe(t, 26, 42);
     a = t.s; palier(t, 52); t.spot(a + 6, -1.5); presse(t, a + 30, { cote: 1, T: 5 }); gravier(t, a + 16, a + 42, { l1: 0 }); t.edel(a + 20, a + 40, 6, { l: 2.7 }); spot(5);
-    rampe(t, 28, 46); palier(t, 32); spot(12); tourniquet(t, t.s - 18.5); rampe(t, 24, 52); palier(t, 30); spot(12); ejecteurs(t, t.s - 9);
+    rampe(t, 28, 46); palier(t, 32); spot(12); tourniquet(t, t.s - 18.5); rampe(t, 24, 52); palier(t, 30); spot(12); ejecteurs(t, t.s - 9); collines(t, [2.4, 3.2], 28); palier(t, 6);
     voie(t, 48, 292, [84, 150, 238]);
     // 2. Des marches de plus en plus hautes : l'élan se garde ou se perd
-    t.mark("L'Escalier du Géant"); for (let i = 0; i < 3; i++) { rampe(t, 21, 55); t.step(0.3); if (i === 1) t.bend(-10, 60); palier(t, 26); spot(12, i - 1); if (i === 1) ejecteurs(t, t.s - 10, { f: 1 }); }
-    a = t.s; rampe(t, 40, 41); tir(t, 'tir1', a - 8, a + 24, [[0, -2.9], [6.5, 2.7], [13, -1.2]]); palier(t, 30); spot(26); spot(10);
-    for (let i = 0; i < 4; i++) { marche(t); a = t.s; palier(t, 18); t.edel(a + 2, a + 9, 3, { arc: 1 }); if (i % 2) t.spot(a + 13, 0); } t.go(9, -30).flat(9); rampe(t, 22, 57);
+    t.mark("L'Escalier du Géant"); for (let i = 0; i < 2; i++) { rampe(t, 21, 55); t.step(0.3); if (i === 1) t.bend(-10, 60); palier(t, 26); spot(12, i - 1); if (i === 1) ejecteurs(t, t.s - 10, { f: 1 }); }
+    a = t.s; rampe(t, 40, 41); tir(t, 'tir1', a - 8, a + 24, [[0, -2.9], [6.5, 2.7], [13, -1.2]]); palier(t, 10); spot(5); collines(t, [3.4, 4], 30); palier(t, 8);
+    for (let i = 0; i < 3; i++) { marche(t); a = t.s; palier(t, 18); t.edel(a + 2, a + 9, 3, { arc: 1 }); t.spot(a + 13, 0); } a = t.s; t.bend(-8, 60); descente(t, 66, 30); t.spot(a + 30, 0).edel(a + 12, a + 58, 6); t.flat(8); spot(3); rampe(t, 24, 58); // la fosse : rampe de mine
     palier(t, 22); spot(9); ejecteurs(t, t.s - 7, { f: 2 });
     // 3. Vague de presses pleines, slalom entre demi-presses, mur gardé
-    t.mark('Les Presses'); a = t.s; palier(t, 66); vague(t, [a + 18, a + 34, a + 50], { T: 4.4 }); t.edel(a + 22, a + 46, 6); t.spot(a + 26, 0).spot(a + 60, 0); rampe(t, 28, 48);
+    t.mark('Les Presses'); a = t.s; palier(t, 66, -4); vague(t, [a + 18, a + 34, a + 50], { T: 6.2, bas: 0.35, v: 11 }); t.edel(a + 22, a + 46, 6); t.spot(a + 26, 0).spot(a + 60, 0); rampe(t, 28, 48);
     a = t.s; t.bend(20, 80).go(84, 13);
     for (let i = 0; i < 5; i++) { presse(t, a + 21 + i * 13, { cote: i % 2 ? -1 : 1, T: 4, f: i % 2 ? 2 : 0 }); t.edel(a + 20 + i * 13, a + 22 + i * 13, 2, { l: i % 2 ? -2.7 : 2.7 }); } t.spot(a + 7, 0).spot(a + 40.5, 0).spot(a + 81, 0);
-    rampe(t, 18, 60); a = t.s; palier(t, 36); presse(t, a + 14, { T: 5.2 }); spot(); rampe(t, 28, 47); palier(t, 24); spot(8); scie(t, t.s - 4, { T: 7 });
+    rampe(t, 18, 60); a = t.s; palier(t, 36); presse(t, a + 14, { T: 6.4, bas: 0.35 }); spot(); rampe(t, 28, 47); palier(t, 24); spot(8); scie(t, t.s - 4, { T: 7 });
+    a = t.s; t.bend(-8, 80); descente(t, 82, 18); gravier(t, a + 24, a + 80, { l0: 0 }); presse(t, a + 36, { cote: -1, T: 4.6 }); presse(t, a + 58, { cote: 1, T: 4.6, f: 2.3 }); t.edel(a + 14, a + 80, 7, { l: 2.4, l2: -2.4 }); t.spot(a + 5, 0).spot(a + 47, 0).spot(a + 80, 0); // descente gardée
     // 4. Tapis porteurs, tapis contraires, tranchée du concasseur
     t.mark('Les Tapis'); a = t.s; t.go(38, 6); tapis(t, a, a + 36, 1, { l0: -1.3 }); t.spot(a + 18, 0); t.ramp(9, 1.3, { l0: -1.3 }); t.go(9, 4); a = t.s; t.gap(7).flat(7); palier(t, 30);
     t.solid({ kind: 'pont', s: a + 3.5, l: -3.3, dy: -0.2, hx: 4.6, hy: 0.22, hz: 1.7 }); t.deco.push({ k: 'tranchee', s: a, L: 7 }); t.edel(a - 3, a + 14, 6, { l: 1.8, arc: 2.2 }); spot(24); spot(6);
     rampe(t, 24, 50); a = t.s; t.bend(-8, 60).go(44, 14); tapis(t, a + 2, a + 42, -1); t.spot(a + 20, 0); palier(t, 20); spot();
     a = t.s; t.go(78, 26);
     for (let i = 0; i < 3; i++) { const s = a + 4 + i * 25, g = i % 2 ? 1 : -1; tapis(t, s, s + 22, 1, g < 0 ? { l1: 0 } : { l0: 0 }); tapis(t, s, s + 22, -1, g < 0 ? { l0: 0 } : { l1: 0 }); blocs(t, s, s + 22, { l: -g * 2.7, n: 1, f: i * 9 }); t.edel(s + 4, s + 18, 3, { l: g * 2.7 }); } t.spot(a + 28, 0);
-    palier(t, 22); spot(12); scie(t, t.s - 6, { f: 2 }); a = t.s; palier(t, 16); tapis(t, a + 1, a + 15, -1); rampe(t, 16, 62); palier(t, 28); spot(10);
+    palier(t, 22); spot(12); scie(t, t.s - 6, { f: 2 }); a = t.s; palier(t, 16); tapis(t, a + 1, a + 15, -1); rampe(t, 16, 62); palier(t, 14); spot(4); collines(t, [3.4, 4.2, 5], 34); palier(t, 6);
     // 5. Porte à deux, grand monte-charge, trou de mine et premier boulet
     t.mark('Le Contrepoids'); rampe(t, 28, 43); palier(t, 10, 0); spot(4); t.edges(null, 'rail'); t.flat(28); a = t.s; t.gate(a - 1); t.spot(a - 7, 2.2);
     t.solid({ kind: 'borne', s: a - 22, dy: 0.6, hx: 0.45, hy: 0.7, hz: 0.45 }); t.flat(6); monteCharge(t, 12, 'grand'); t.edges(null, 'vide');
-    palier(t, 24); spot(12); tourniquet(t, t.s - 6.5, { f: 1 }); t.go(16, -26); a = t.s; palier(t, 20, 0); boulet(t, a + 9, { A: 0.42 }); t.edel(a - 6, a + 14, 5); spot(3); rampe(t, 34, 50); palier(t, 28); spot(10);
+    palier(t, 24); spot(12); tourniquet(t, t.s - 6.5, { f: 1 }); a = t.s; descente(t, 46, 32); t.spot(a + 24, 0).edel(a + 8, a + 36, 4); a = t.s; palier(t, 20, 0); boulet(t, a + 9, { A: 0.42 }); t.edel(a - 6, a + 14, 5); spot(3); rampe(t, 34, 54); palier(t, 24); spot(10);
     // 6. Piste étroite, wagonnets qui redescendent, boulets à contretemps
     t.mark('La Ligne des Bennes'); t.width(4.7).bend(-16, 90); a = t.s; rampe(t, 66, 38); bennes(t, a + 6, a + 68); t.edel(a + 12, a + 54, 8, { l: 2.7 }); t.spot(a + 34, -2); palier(t, 30);
     boulet(t, a + 82, { l: 3, A: 0.35, T: 4.6 }); spot(5);
-    rampe(t, 32, 46); a = t.s; palier(t, 36, 6); t.spot(a + 3, 0); boulet(t, a + 12, { l: -2.4, A: 0.32 }); boulet(t, a + 23, { l: 2.4, A: 0.32, f: 2.5 }); t.edel(a + 8, a + 27, 4); spot(5);
-    t.bend(14, 80); a = t.s; rampe(t, 50, 40); bennes(t, a + 4, a + 52, { l: -2.7, n: 2 }); t.edel(a + 10, a + 42, 6, { l: -2.7 }); palier(t, 30); t.width(5.25); spot(26); spot(10); voie(t, 1636, 1746, [1662, 1738]);
+    rampe(t, 32, 46); const v0 = a = t.s; palier(t, 36, -7); t.spot(a + 3, 0); boulet(t, a + 12, { l: -2.4, A: 0.32 }); boulet(t, a + 23, { l: 2.4, A: 0.32, f: 2.5 }); t.edel(a + 8, a + 27, 4); spot(5);
+    t.bend(14, 80); a = t.s; rampe(t, 50, 40); bennes(t, a + 4, a + 52, { l: -2.7, n: 2 }); t.edel(a + 10, a + 42, 6, { l: -2.7 }); palier(t, 16); t.width(5.25); spot(8); voie(t, v0 + 2, t.s, [v0 + 28, v0 + 94]);
+    a = t.s; t.bend(8, 70); descente(t, 74, 22); t.spot(a + 36, 0).edel(a + 14, a + 66, 6); a = t.s; t.go(9, 20, { ease: 5 }).go(24, -26, { ease: 1.5 }).flat(9); t.edel(a + 6, a + 22, 5, { arc: 2.2 }); spot(5); // saut en sortie
     // 7. Gravier meuble, rouleaux, balance à deux plateaux
-    t.mark('La Trémie'); a = t.s; rampe(t, 42, 32); gravier(t, a, a + 44); palier(t, 26); spot(24); spot(12); tourniquet(t, t.s - 5.5, { w: 1, f: 2 }); a = t.s; t.go(36, 9); rouleaux(t, a + 10, 6); spot(3);
+    t.mark('La Trémie'); a = t.s; rampe(t, 42, 32); gravier(t, a, a + 44); palier(t, 8); spot(4); collines(t, [3, 3.8, 3], 27); palier(t, 20); spot(12); tourniquet(t, t.s - 5.5, { w: 1, f: 2 }); a = t.s; t.go(36, 9); rouleaux(t, a + 10, 6); spot(3);
     rampe(t, 24, 53); palier(t, 14, 0); spot(6); t.edges(null, 'rail'); t.flat(14); a = t.s; t.solid({ kind: 'borne', s: a - 5, dy: 0.6, hx: 0.45, hy: 0.7, hz: 0.45 }); balance(t, 9);
     t.edel(a + 2, a + 9, 2, { l: 2.6 }).edel(a + 2, a + 9, 2, { l: -2.6 }); t.edges(null, 'vide'); palier(t, 28); spot(10); scie(t, t.s - 16, { T: 5, f: 1 });
-    t.go(14, -28); a = t.s; t.flat(6).go(36, 21); tapis(t, a + 8, a + 40, -1); t.spot(a + 25, 0); palier(t, 22); spot(8); tir(t, 'tir2', a + 12, a + 46, [[0, 2.8], [5.5, -2.6]]); rampe(t, 23, 59); palier(t, 30); spot(10); ejecteurs(t, t.s - 7, { T: 3.8 });
+    a = t.s; descente(t, 58, 31); t.spot(a + 28, 0).edel(a + 10, a + 48, 5); a = t.s; t.flat(6).go(36, 21); tapis(t, a + 8, a + 40, -1); t.spot(a + 25, 0); palier(t, 22); spot(8); tir(t, 'tir2', a + 12, a + 46, [[0, 2.8], [5.5, -2.6]]); rampe(t, 23, 59); palier(t, 24); spot(10); ejecteurs(t, t.s - 7, { T: 3.8 });
     // 8. Cinq marches presque verticales, chacune gardée, puis la crête
     t.mark('La Crête de Minuit'); t.bend(-10, 90);
-    for (let i = 0; i < 5; i++) { marche(t, 9, 74); a = t.s; palier(t, 28); if (i === 0) scie(t, a + 13, { T: 5.2 }); if (i === 1) tapis(t, a + 14, a + 26, -1); if (i === 2) presse(t, a + 13, { T: 4 }); if (i === 3) gravier(t, a + 8, a + 27); if (i === 4) boulet(t, a + 12, { l: 1, A: 0.4 }); t.edel(a + 3, a + 9, 2, { arc: 0.6, l: -1 }); t.spot(a + 20, 0); }
+    for (let i = 0; i < 5; i++) { marche(t, 9, 74); a = t.s; palier(t, 26); if (i === 0) scie(t, a + 13, { T: 5.2 }); if (i === 1) tapis(t, a + 13, a + 25, -1); if (i === 2) presse(t, a + 13, { T: 4 }); if (i === 3) gravier(t, a + 8, a + 25); if (i === 4) boulet(t, a + 12, { l: 1, A: 0.4 }); t.edel(a + 3, a + 9, 2, { arc: 0.6, l: -1 }); t.spot(a + 20, 0); if (i === 2) { collines(t, [3, 3], 28); palier(t, 6); } }
     sonner(this.sons, t, 0); t.edges('crete', null); rampe(t, 30, 55); t.edges(null, 'crete'); t.summit(); VUE.x = t.CX[t.n - 1]; VUE.y = t.y; t.flat(78);
   },
   endless(t, k, r) { // La Chaîne : la même ligne de production, toujours plus serrée
@@ -474,10 +479,10 @@ export default {
     t.edel(a + 16, a + 16 + n * pas, 6); t.spot(a + 9, 0).spot(t.s - 4, 0);
     a = t.s; t.go(56, 14 + Math.min(12, k * 1.5));
     for (let i = 0; i < 2; i++, c = -c) { const s = a + 3 + i * 27; tapis(t, s, s + 24, 1, c < 0 ? { l1: 0 } : { l0: 0 }); tapis(t, s, s + 24, -1, c < 0 ? { l0: 0 } : { l1: 0 }); blocs(t, s, s + 24, { l: -c * 2.7, n: k > 3 ? 2 : 1, f: r() * 20 }); t.edel(s + 5, s + 19, 3, { l: c * 2.7 }); }
-    palier(t, 16); t.spot(t.s - 6, 0); marche(t, 9, Math.min(74, 58 + k * 4)); palier(t, 16); t.go(14, -24); a = t.s; palier(t, 22 + 4 * pas, 0);
+    palier(t, 16); t.spot(t.s - 6, 0); marche(t, 9, Math.min(74, 58 + k * 4)); palier(t, 12); a = t.s; descente(t, 48 + Math.min(20, k * 3), 26); t.spot(a + 26, 0); a = t.s; palier(t, 22 + 4 * pas, 0);
     if (k > 1) tapis(t, a + 6, a + 12 + 4 * pas, k % 2 ? 1 : -1); for (let i = 0; i < 4; i++) presse(t, a + 12 + i * pas, { cote: i % 2 ? -c : c, T, f: i % 2 ? T / 2 : 0 });
     t.spot(a + 4, 0).spot(t.s - 3, 0);
-    rampe(t, 24, Math.min(58, 46 + k * 2)); a = t.s; palier(t, 30); boulet(t, a + 13, { l: cote() * 1.6, A: 0.36, T: Math.max(3.8, 5 - k * 0.2) }); t.spot(t.s - 6, 0);
+    rampe(t, 24, Math.min(58, 46 + k * 2)); a = t.s; palier(t, 30); boulet(t, a + 13, { l: cote() * 1.6, A: 0.36, T: Math.max(3.8, 5 - k * 0.2) }); t.spot(t.s - 6, 0); collines(t, [3, Math.min(4.6, 3.2 + k * 0.2)], 30);
     if (k % 2) { a = t.s; rampe(t, 34, 30); gravier(t, a, a + 34); } else { a = t.s; t.go(30, 10); rouleaux(t, a + 9, 5); } palier(t, 30, -6); t.spot(t.s - 8, 0);
     const w = t.s - 18, q = (k - 1) % 3, f = k * 1.7; if (q === 0) tourniquet(t, w, { w: Math.min(1.4, 0.9 + k * 0.05), f }); else if (q === 1) scie(t, w, { T: Math.max(4, 5.4 - k * 0.15), f }); else ejecteurs(t, w, { T: Math.max(3.2, 4.4 - k * 0.1), f });
     if (k > 1) tir(t, 'tirC' + k, t.s - 68, t.s - 34, [[0, k % 2 ? 2.8 : -2.8]]); sonner(this.sons, t, s0);
