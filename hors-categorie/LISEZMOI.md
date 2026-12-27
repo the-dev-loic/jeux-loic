@@ -1,6 +1,6 @@
 # Hors Catégorie
 
-Jeu de grimpe mécanique en 3D, dans le navigateur. Cinq cols, neuf véhicules à personnaliser (peinture, enjoliveurs, accessoires), seul ou encordés à deux.
+Jeu de grimpe mécanique en 3D, dans le navigateur. Huit cols, neuf véhicules à personnaliser (peinture, enjoliveurs, accessoires), seul ou encordés à deux.
 
 ## Jouer
 

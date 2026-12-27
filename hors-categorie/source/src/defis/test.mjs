@@ -51,6 +51,14 @@ const SC = {
   'marees-2': ['marees', (m) => m.va(m.sec(/Barques/)[1] + 1, { fn: eau(0) }), (m) => { const [a, b] = m.sec(/Barques/); m.va(a + 20, { fn: eau(0) }).va(a + 21, { fn: eau(0.2) }).va(b + 1, { fn: eau(0) }); }],
   'marees-3': ['marees', (m) => franchir(m, true, 1.2), (m) => franchir(m, false, 1.2), (m) => franchir(m, true, -2)],
   'marees-4': ['marees', (m) => m.va(900, { fn: eau(0) }).va(920, { fn: eau(0.1) }).va(m.col + 1, { fn: eau(0) }), (m) => m.va(900, { fn: eau(0) }).va(935, { fn: eau(0.1) }).va(m.col + 1, { fn: eau(0) }), (m) => m.va(900, { fn: eau(0) }).ko().va(m.col + 1)],
+  'orgues-1': ['orgues', (m) => m.va(m.sec(/Dunes/)[1] + 1, { l: 2.8 }), (m) => { const [a, b] = m.sec(/Dunes/); m.va(a + 200).va(a + 201, { l: 3.3 }).va(b + 1, { l: 0 }); }, (m) => { const [a, b] = m.sec(/Dunes/); m.pose(a + 5).image().va(b + 1); }, (m) => { const [a, b] = m.sec(/Dunes/); m.va(a + 40).ko(); m.W.revive(m.c(), a + 60, 0, 1); m.va(b + 1); }],
+  'orgues-2': ['orgues', (m) => { m.T.fields = []; m.va(m.sec(/Tornade/)[1] + 1); }, (m) => { const [a, b] = m.sec(/Tornade/); tourbillon(m, a); m.T.fields = []; m.va(b + 1); }, (m) => { const [a, b] = m.sec(/Tornade/); m.T.fields = []; m.pose(a + 5).image().va(b + 1); }],
+  'orgues-3': ['orgues', (m) => colonne(m, 1), (m) => colonne(m, 1, false), (m) => colonne(m, 0).saut(1.4, { tonneaux: 1 }), (m) => m.va(150).saut(1.5, { tonneaux: 1 })],
+  'orgues-4': ['orgues', (m) => rafales(m, 6).va(m.col + 1), (m) => rafales(m, 8).va(m.col + 1), (m) => rafales(m, 2).va(900).ko().va(m.col + 1)],
+  'lanternes-1': ['lanternes', (m) => coiffer(m, 4), (m) => coiffer(m, 3), (m) => { const o = chapeaux(m)[0]; for (let k = 0; k < 4; k++) { m.pose(o.s - o.r - 2).image(); m.va(o.s + o.r + 3, { l: o.l }); } }, (m) => { const o = chapeaux(m)[3]; coiffer(m, 3).va(o.s, { l: o.l }).ko(0, 'retourne').attend(1); }],
+  'lanternes-2': ['lanternes', (m) => m.va(m.sec(/Étang/)[1] + 1, { fn: eau(0) }), (m) => { const [a, b] = m.sec(/Étang/); m.va(a + 30, { fn: eau(0) }).va(a + 31, { fn: eau(0.1) }).va(b + 1, { fn: eau(0) }); }, (m) => { const [a, b] = m.sec(/Étang/); m.pose(a + 5).image().va(b + 1, { fn: eau(0) }); }],
+  'lanternes-3': ['lanternes', (m) => champignon(m, 2), (m) => champignon(m, 1).saut(1.4, { tonneaux: 1 }), (m) => champignon(m, 2, false), (m) => m.va(200).saut(1.8, { tonneaux: 2 })],
+  'lanternes-4': ['lanternes', (m) => m.va(m.col + 1), (m) => { m.va(700).c().input.brake = 1; m.image().c().input.brake = 0; m.va(m.col + 1); }, (m) => m.va(700).ko().va(m.col + 1)],
   'carriere-1': ['carriere', (m) => { for (const o of presses(m).slice(0, 3)) m.va(o.s + 4, { l: o.l }); }, (m) => { for (const o of presses(m).slice(0, 2)) m.va(o.s + 4, { l: o.l }); }, (m) => { const P = presses(m); m.va(P[0].s + 4, { l: P[0].l }).va(P[1].s + 4, { l: P[1].l }).va(P[2].s, { l: P[2].l }).ko(0, 'ecrase').attend(1); }, (m) => { presses(m).slice(0, 3).forEach((o, k) => m.va(o.s + 4, { l: k ? o.l : -Math.sign(o.l) * 3 })); }],
   'carriere-2': ['carriere', (m) => m.va(m.sec(/Presses/)[1] + 1, { v: 9 }), (m) => { const [a, b] = m.sec(/Presses/); m.va(a + 50, { v: 9 }).va(a + 52, { v: 3 }).va(b + 1, { v: 9 }); }],
   'carriere-3': ['carriere', (m) => tapis(m).saut(1.3), (m) => tapis(m).saut(1.3, { recu: false }), (m) => tapis(m).saut(0.9), (m) => m.va(200).saut(1.6), (m) => tapis(m, 20).saut(1.6)],
@@ -63,6 +71,10 @@ const SC = {
   'chaudiere-2': ['chaudiere', (m) => m.va(m.sec(/Pulsations/)[1] + 1, { fn: eau(0) }), (m) => { const [a, b] = m.sec(/Pulsations/); m.va(a + 90, { fn: eau(0) }).va(a + 91, { fn: eau(0.1) }).va(b + 1, { fn: eau(0) }); }],
   'chaudiere-3': ['chaudiere', (m) => geyser(m, 4, 2), (m) => geyser(m, 4, 1).saut(1.4, { tonneaux: 1 }), (m) => geyser(m, 4, 2, false), (m) => m.va(150).saut(1.5, { tonneaux: 2 })],
   'chaudiere-4': ['chaudiere', (m) => m.va(m.col + 402), (m) => m.va(m.col + 380), (m) => m.va(m.col + 100).ko().va(m.col + 402)],
+  'horloge-1': ['horloge', (m) => { const [a, b] = m.sec(/Balanciers/); m.va(a + 50).ev('choc', { v: m.c(), vi: 3, sol: null }).va(b + 1); }, (m) => { const [a, b] = m.sec(/Balanciers/); m.va(a + 50).ev('choc', { v: m.c(), vi: 3, sol: m.T.solids.find((o) => o.kind === 'lentille') }).va(b + 1); }, (m) => { const [a, b] = m.sec(/Balanciers/); m.pose(a + 5).image().va(b + 1); }],
+  'horloge-2': ['horloge', (m) => tourner(m), (m) => tourner(m, { v: 9 }), (m) => tourner(m, { attente: 8 }), (m) => tourner(m, { dessus: false })],
+  'horloge-3': ['horloge', (m) => ressort(m).saut(2.4), (m) => ressort(m).saut(2.4, { recu: false }), (m) => ressort(m).saut(1.8), (m) => m.va(200).saut(2.6), (m) => ressort(m, 20).saut(2.6)],
+  'horloge-4': ['horloge', (m) => m.va(m.col + 1, { v: 14 }), (m) => m.va(m.col + 1, { v: 12.5 }), (m) => m.va(900, { v: 18 }).ko().va(m.col + 1, { v: 18 })],
   'cordee-1': ['meleze', (m) => m.va(100, { i: [0, 1] }).ev('declenche', { id: m.T.gates[0].id }), (m) => m.ev('declenche', { id: 'planche1' }), (m) => m.ko(1).ev('declenche', { id: m.T.gates[0].id })],
   'cordee-2': ['meleze', (m) => m.va(100, { i: [0, 1] }).ko(1).va(140).bidon(0.4, 0), (m) => m.va(100, { i: [0, 1] }).bidon(0.4, 0), (m) => { m.va(100, { i: [0, 1] }); m.c(1).ko = 'abandon'; m.W.coop = false; m.bidon(0.4, 0); }, (m) => { save.edel = 500; m.va(100, { i: [0, 1] }).bidon().ko(1).ko(0).attend(0.1).fin(); verif('refuge accepté', jeu.refuge()); m.attend(1); }],
   'cordee-3': ['meleze', (m) => { m.c(0).stat.tow = 160; m.c(1).stat.tow = 60; m.image(); m.neuf(); m.c(1).stat.tow = 90; m.image(); }, (m) => { m.c(0).stat.tow = 200; m.image().fin(); m.neuf(); m.c(0).stat.tow = 90; m.image(); }],
@@ -77,7 +89,7 @@ const SC = {
 /** Passe le chenal du pont tournant à h m du tablier, en roulant dessus ou en le survolant. */
 function franchir(m, dessus, h) { const o = tablier(m); m.va(o.s - o.hx - 1); roues(m, { sol: dessus ? o : null }); return m.va(o.s + o.hx + 1, { fn: (c) => { c.p[1] = o.y + h; } }); }
 /** Premier mur d'au moins 12 m à 45 %. */
-function mur(m) { let a = null; for (let s = 24; s < m.col; s++) { if (m.T.slope(s, 2) >= 0.45) a ??= s; else if (a !== null) { if (s - a >= 12) return [a, s]; a = null; } } throw new Error('aucun mur à 45 %'); }
+function mur(m) { let a = null; for (let s = 24; s < m.col; s++) { if (m.T.slope(s, 2) >= 0.4) a ??= s; else if (a !== null) { if (s - a >= 12) return [a, s]; a = null; } } throw new Error('aucun mur à 40 %'); }
 function encordes(m, da, db) { const [a, b] = mur(m); m.va(a + da, { i: [0, 1], ecart: 6 }); m.W.rope.on = true; return m.va(b + db, { i: [0, 1], ecart: 6 }); }
 function cabre(m, t) { m.c().whT = 0; return m.attend(t, (c) => { c.whT += 1 / 30; }); }
 function cumul(m, n) { for (let i = 0; i < n; i++) { m.va(m.col, { v: 60 }).fin(); m.neuf(); } }
@@ -85,6 +97,21 @@ function cumul(m, n) { for (let i = 0; i < n; i++) { m.va(m.col, { v: 60 }).fin(
 function bidons(m, n, s = m.col + 1) { const B = m.T.pickups.filter((p) => p.kind === 'bidon' && p.s < m.col); for (const p of B.slice(n)) if (p.s < s) { m.va(p.s); m.W.taken[p.id] = 1; } return m.va(s); }
 /** Roule jusqu'au bout du premier tapis roulant favorable, puis `plus` mètres après. */
 function tapis(m, plus = 0) { const z = m.T.surfaces.find((q) => q.push > 0); m.va(z.s1 - 2); roues(m, { surf: z }); m.va(z.s1); roues(m); return m.va(z.s1 + 6 + plus); }
+/** Pris par la première tornade après a, quand elle souffle assez pour soulever. */
+function tourbillon(m, a) { const f = m.T.fields.find((q) => q.s0 > a), s = (f.s0 + f.s1) / 2, G = { x: 0, y: 0, z: 0 }, c = m.c(); m.va(s - 1); m.pose(s); for (let k = 0; k < 2000 && G.y < 15; k++) { G.x = G.y = G.z = 0; m.W.t += 0.02; c.p[2] = (k % 17) / 2 - 4; m.W.fieldAt(s, c.p[1], c.p[2], G, 1); } verif('tornade active', G.y >= 15); m.image(1 / 120); c.p[2] = 0; return m; }
+/** Dans la colonne d'air de La Soufflerie, à 3 m du sol. */
+function colonne(m, tonneaux, recu = true) { const o = m.T.deco.find((q) => q.kind === 'ascendance'); m.va(o.s - 1).c().ground = 0; m.pose(o.s, 0, 3).image(); return m.saut(1.4, { h: 3, tonneaux, recu, v: 8 }); }
+/** Roule t secondes dans un vent de travers continu (et nulle part ailleurs). */
+function rafales(m, t) { m.T.fields = [{ s0: 400, s1: 400 + 14 * t, f: (T, s, y, l, o) => { o.z = 6; } }]; return m.va(410 + 14 * t); }
+const chapeaux = (m) => m.T.solids.filter((o) => o.kind === 'trampoline').sort((p, q) => p.s - q.s);
+/** Passe sur les n premiers chapeaux. */
+function coiffer(m, n) { for (const o of chapeaux(m).slice(0, n)) m.va(o.s + o.r + 3, { l: o.l }); return m; }
+/** Projeté par le premier chapeau. */
+function champignon(m, tonneaux, recu = true) { const o = chapeaux(m)[0]; m.va(o.s, { l: o.l }).c().ground = 0; return m.image().saut(1.8, { tonneaux, recu }); }
+/** Traverse la section de L'Aiguille, sur l'aiguille ou à côté. */
+function tourner(m, { v = 14, attente = 0, dessus = true } = {}) { const b = m.sec(/Aiguille/)[1], o = m.T.solids.find((q) => q.kind === 'aiguille'); m.va(o.s - 8, { v }).attend(attente); roues(m, { sol: dessus ? o : null }); m.va(o.s + 8, { v }); roues(m); return m.va(b + 1, { v }); }
+/** Roule sur la plaque du grand ressort, puis `plus` mètres après. */
+function ressort(m, plus = 0) { const f = m.T.fields[0]; return m.va(f.s1 + 2 + plus); }
 /** Soulevé à h m par le premier geyser venu. */
 function geyser(m, h, tonneaux = 0, recu = true) {
   const f = m.T.fields[0], s = (f.s0 + f.s1) / 2, G = { x: 0, y: 0, z: 0 }, c = m.c(); m.va(s - 1); for (let k = 0; k < 800 && G.y < 15; k++) { G.x = G.y = G.z = 0; c.p[2] = (k % 17) / 2 - 4; m.W.fieldAt(s, c.p[1], c.p[2], G, 1); if (G.y < 15) m.W.t += 0.03; }
@@ -103,7 +130,7 @@ if (!args.includes('--bot') && !args.includes('--eco')) {
     non.forEach((f, k) => { joue(f, 'raté ' + (k + 1)); verif(`${id} raté ${k + 1}`, !recus.includes(id) && !fiche(id).fait && fiche(id).progres < 1, JSON.stringify(recus)); });
   }
   /* sections ou objets disparus : repli sur une fraction du parcours */
-  for (const [id, prep] of Object.entries({ 'meleze-1': null, 'meleze-2': null, 'meleze-3': (T) => { T.surfaces = T.surfaces.filter((z) => z.name !== 'dalle'); }, 'marees-2': null, 'marees-3': (T) => { T.solids = T.solids.filter((o) => o.kind !== 'pont'); }, 'carriere-2': null, 'seracs-2': null, 'seracs-3': null, 'chaudiere-2': null })) {
+  for (const [id, prep] of Object.entries({ 'meleze-1': null, 'meleze-2': null, 'meleze-3': (T) => { T.surfaces = T.surfaces.filter((z) => z.name !== 'dalle'); }, 'marees-2': null, 'marees-3': (T) => { T.solids = T.solids.filter((o) => o.kind !== 'pont'); }, 'orgues-1': null, 'orgues-2': (T) => { T.fields = []; }, 'lanternes-2': null, 'horloge-1': null, 'horloge-2': (T) => { T.solids = T.solids.filter((o) => o.kind !== 'aiguille'); }, 'carriere-2': null, 'seracs-2': null, 'seracs-3': null, 'chaudiere-2': null })) {
     effacer(); recus.length = 0; const m = new Main(id.split('-')[0]); m.T.marks = []; prep?.(m.T); defis.fermer(); defis.ouvrir(); verif(id + ' se replie', defis.R.replis.length > 0); m.c().input.gas = 1; m.va(m.col + 1, { l: 3, fn: eau(0) }); verif(id + ' réussit sans sa section', recus.includes(id));
   }
   /* règles communes */

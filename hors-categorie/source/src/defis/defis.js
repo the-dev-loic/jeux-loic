@@ -1,4 +1,4 @@
-// Défis : 30 missions (4 par col, 5 de cordée, 5 partout), leur suivi en course et leurs primes en edelweiss.
+// Défis : 42 missions (4 par col, 5 de cordée, 5 partout), leur suivi en course et leurs primes en edelweiss.
 // Fiche = { id, map?, coop?, commun?, traite?, titre, texte, prix, suivre(x, R) }. À chaque partie, `suivre` équipe un suivi neuf `x` :
 //   x.v = véhicule suivi (un suivi par joueur local ; aucun si `coop` ou `commun`), x.p = meilleur progrès de la partie (0-1)
 //   x.image(dt) à chaque image, x.ev(type, e) à chaque événement, x.coupe() quand la continuité est rompue (KO, secours, refuge)
@@ -20,8 +20,10 @@ class Partie {
   /** Section dont le nom contient `mot` → [début, fin]. Si la carte ne l'a plus : la fraction [a, b] du parcours. */
   zone(mot, a, b) { const M = this.reperes, k = M.findIndex((m) => mot.test(plat(m.name))); if (k >= 0) return [M[k].s, M[k + 1]?.s ?? this.col]; this.replis.push(mot.source); return [a * this.col, b * this.col]; }
   debout() { return this.cars.every((v) => !v.ko); }
-  /** Poussée verticale (m/s²) des geysers à l'endroit du véhicule. */
-  souffle(v) { F.x = F.y = F.z = 0; this.W.fieldAt(v.p[0], v.p[1], v.p[2], F, 1); return F.y; }
+  /** Poussée {x, y, z} (m/s²) des champs de la carte (vent, geysers, chapeaux, ressort) à l'endroit du véhicule. */
+  champ(v) { F.x = F.y = F.z = 0; this.W.fieldAt(v.p[0], v.p[1], v.p[2], F, 1); return F; }
+  /** Sa part verticale. */
+  souffle(v) { return this.champ(v).y; }
   /** Gués : portions d'au moins 10 m que l'eau recouvre à un moment ou à un autre. */
   gues(v) {
     const H = this.T.hazards.filter((h) => h.kind === 'eau'), h0 = this.W.ride(v), L = []; let a = null; if (H.length) for (let s = 24; s <= this.col; s += 2) {
@@ -44,8 +46,15 @@ const traverser = (x, [a, b], tient) => {
 };
 /** Ce qui est fait en l'air ne compte qu'une fois reposé : deux roues au sol pendant 0,6 s, sans KO. */
 const reception = (v) => { let n = 0, t = 0; return { max(k) { n = Math.max(n, k); t = 0; }, plus(k) { n += k; t = 0; }, rend(dt) { if (!n || v.ground < 2 || (t += dt) < 0.6) return 0; const r = n; n = 0; return r; }, vide() { n = t = 0; } }; };
-/** Vrai tant que le véhicule est en l'air grâce à un geyser. */
-const porte = (x, R) => { let k = false; return () => { if (R.souffle(x.v) > R.W.g) k = true; else if (x.v.ground) k = false; return k && !x.v.ground; }; };
+/** S'envoler moins de 1,2 s après avoir roulé sur un élan (`sur()` vrai), franchir m mètres et se reposer. `sur` absent : tout saut compte. */
+const bond = (x, m, sur) => {
+  const r = reception(x.v), t0 = sur ? 9 : 0; let s0 = 0, d = 0, t = t0; x.coupe = () => { r.vide(); d = 0; s0 = x.v.p[0]; t = t0; };
+  x.ev = (k) => { if (k === 'vol') r.max(d); }; x.image = (dt) => { const v = x.v; if (sur && sur()) t = 0; else if (sur && v.ground) t += dt; if (v.ground) s0 = v.p[0]; else d = t < 1.2 ? v.p[0] - s0 : 0; return (x.p = Math.max(x.p, r.rend(dt) / m)) >= 1; };
+};
+/** Vrai tant que le véhicule est en l'air grâce à un souffle de plus de `min` m/s² (par défaut : plus fort que la pesanteur de la carte), pris entre a et b. */
+const porte = (x, R, min = R.W.g, [a, b] = [0, Infinity]) => { let k = false; return () => { const s = x.v.p[0]; if (s >= a && s <= b && R.souffle(x.v) > min) k = true; else if (x.v.ground) k = false; return k && !x.v.ground; }; };
+/** Enchaîner n tonneaux d'un même vol, porté par un souffle, et se reposer. */
+const salto = (x, R, m) => { const r = reception(x.v), vole = porte(x, R); let n = 0, k = false; x.coupe = () => { r.vide(); n = 0; k = false; }; x.ev = (e) => { if (e === 'tonneau' && k) r.max(++n); }; x.image = (dt) => { k = vole(); if (x.v.ground) n = 0; return (x.p = Math.max(x.p, r.rend(dt) / m)) >= 1; }; };
 const tronc = (o) => !!o && o.type === 'log';
 
 /* ---------- fiches ---------- */
@@ -71,16 +80,37 @@ const FICHES = [
     } },
   { id: 'marees-4', map: 'marees', traite: true, titre: 'Le phare à pied sec', texte: 'Atteindre le col sans KO ni refuge, en passant moins de 2 secondes dans l\'eau en tout.', prix: 400,
     suivre(x, R) { let t = 0; atteindre(x, R.col, (dt) => (t += x.v.wet > 0 ? dt : 0) < 2); } },
+  /* ----- Les Grandes Orgues ----- */
+  { id: 'orgues-1', map: 'orgues', titre: 'Cause toujours, le vent', texte: 'Traverser Les Dunes rouges sans jamais se retrouver à plus de 3 m du milieu de la piste.', prix: 80,
+    suivre(x, R) { traverser(x, R.zone(/dune/, 0.1, 0.23), () => Math.abs(x.v.p[2]) <= 3); } },
+  { id: 'orgues-2', map: 'orgues', titre: 'Essorage refusé', texte: 'Traverser toute La Tornade sans se faire soulever par un seul tourbillon.', prix: 200,
+    suivre(x, R) { traverser(x, R.zone(/tornade/, 0.73, 0.88), () => R.souffle(x.v) <= R.W.g); } },
+  { id: 'orgues-3', map: 'orgues', titre: 'Soufflé au tonneau', texte: 'Faire un tonneau dans la colonne d\'air de La Soufflerie et retomber sur ses roues.', prix: 160,
+    suivre(x, R) { // la colonne porte sans soulever : 2 m/s² suffisent à dire qu'on est dedans
+      const c = R.T.deco.find((q) => q.kind === 'ascendance' && q.s < R.col), r = reception(x.v), vole = porte(x, R, 2, c ? [c.s - c.R, c.s + c.R] : R.zone(/soufflerie/, 0.36, 0.46)); let k = false; x.coupe = () => { r.vide(); k = false; };
+      x.ev = (e) => { if (e === 'tonneau' && k) r.max(1); }; x.image = (dt) => { k = vole(); return r.rend(dt) >= 1; };
+    } },
+  { id: 'orgues-4', map: 'orgues', traite: true, titre: 'Orchestre sans les vents', texte: 'Atteindre le col sans KO ni refuge, en passant moins de 7 secondes en tout dans le vent de travers.', prix: 400,
+    suivre(x, R) { let t = 0; atteindre(x, R.col, (dt) => (t += Math.abs(R.champ(x.v).z) > 2 ? dt : 0) < 7); } },
+  /* ----- Le Bois des Lanternes ----- */
+  { id: 'lanternes-1', map: 'lanternes', titre: 'Coups de chapeau', texte: 'Rebondir sur 4 chapeaux différents dans la même partie.', prix: 80,
+    suivre(x, R) { // un chapeau compte une fois reposé ailleurs ; on peut en enchaîner plusieurs sans toucher terre
+      const C = R.T.solids.filter((o) => o.kind === 'trampoline' && o.s < R.col), vu = new Set(), sur = new Set(); x.coupe = () => sur.clear();
+      x.image = () => { const v = x.v, [s, , l] = v.p; if (R.souffle(v) > R.W.g) { const o = C.find((q) => Math.hypot(s - q.s, l - q.l) <= q.r); if (o) sur.add(o); } else if (sur.size && v.ground > 1) { for (const o of sur) vu.add(o); sur.clear(); } return (x.p = Math.min(1, vu.size / 4)) >= 1; };
+    } },
+  { id: 'lanternes-2', map: 'lanternes', titre: 'La lune sans se mouiller', texte: 'Traverser tout L\'Étang des Lunes sans toucher l\'eau une seule fois.', prix: 200,
+    suivre(x, R) { traverser(x, R.zone(/etang/, 0.47, 0.57), () => x.v.wet <= 0); } },
+  { id: 'lanternes-3', map: 'lanternes', titre: 'Omelette aux champignons', texte: 'Rebondir sur un chapeau, enchaîner 2 tonneaux et retomber sur ses roues.', prix: 160,
+    suivre(x, R) { salto(x, R, 2); } },
+  { id: 'lanternes-4', map: 'lanternes', traite: true, titre: 'Freins laissés au vestiaire', texte: 'Atteindre le col sans KO ni refuge, et sans jamais toucher au frein.', prix: 400,
+    suivre(x, R) { atteindre(x, R.col, () => !x.v.input.brake); } },
   /* ----- Carrière de Minuit ----- */
   { id: 'carriere-1', map: 'carriere', titre: 'Trois coups de presse', texte: 'Passer sous 3 presses différentes dans la même partie.', prix: 80,
     suivre(x, R) { const P = R.T.solids.filter((o) => o.crush), vu = new Set(); let sous = null; x.coupe = () => { sous = null; }; x.image = () => { const [s, , l] = x.v.p; if (sous && s > sous.s + sous.hx + 1) { vu.add(sous); sous = null; } for (const o of P) if (Math.abs(s - o.s) < o.hx && Math.abs(l - o.l) < o.hz) sous = o; return (x.p = vu.size / 3) >= 1; }; } },
   { id: 'carriere-2', map: 'carriere', titre: 'Onde verte', texte: 'Traverser toute la section des presses sans descendre sous 15 km/h.', prix: 200,
     suivre(x, R) { traverser(x, R.zone(/presse/, 0.3, 0.42), () => x.v.speed * 3.6 > 15); } },
   { id: 'carriere-3', map: 'carriere', titre: 'Le saut de minuit', texte: 'S\'envoler juste après un tapis roulant, franchir 15 m d\'un bond et se reposer sans KO.', prix: 160,
-    suivre(x, R) {
-      const r = reception(x.v), tapis = R.T.surfaces.some((z) => z.push > 0); let s0 = 0, d = 0, t = tapis ? 9 : 0; x.coupe = () => { r.vide(); d = 0; s0 = x.v.p[0]; t = tapis ? 9 : 0; };
-      x.ev = (k) => { if (k === 'vol') r.max(d); }; x.image = (dt) => { const v = x.v; if (v.ground) { s0 = v.p[0]; if (tapis) t = v.wheels.some((q) => q.on && q.surf?.push > 0) ? 0 : t + dt; } else d = t < 1.2 ? v.p[0] - s0 : 0; return (x.p = Math.max(x.p, r.rend(dt) / 15)) >= 1; };
-    } },
+    suivre(x, R) { bond(x, 15, R.T.surfaces.some((z) => z.push > 0) && (() => x.v.wheels.some((q) => q.on && q.surf?.push > 0))); } },
   { id: 'carriere-4', map: 'carriere', traite: true, titre: 'Avant le douzième coup', texte: 'Atteindre le col en moins de 3 min 30, sans KO ni refuge.', prix: 400,
     suivre(x, R) { atteindre(x, R.col, () => R.jeu.elapsed < 210); } },
   /* ----- Glacier des Séracs ----- */
@@ -98,9 +128,21 @@ const FICHES = [
   { id: 'chaudiere-2', map: 'chaudiere', titre: 'Entre deux souffles', texte: 'Traverser d\'affilée toutes les coulées des Pulsations sans toucher la lave.', prix: 200,
     suivre(x, R) { traverser(x, R.zone(/pulsation/, 0.42, 0.56), () => x.v.wet <= 0); } },
   { id: 'chaudiere-3', map: 'chaudiere', titre: 'Crêpe à la vapeur', texte: 'Enchaîner 2 tonneaux sur le souffle d\'un geyser et retomber sur ses roues.', prix: 160,
-    suivre(x, R) { const r = reception(x.v), vole = porte(x, R); let n = 0, k = false; x.coupe = () => { r.vide(); n = 0; k = false; }; x.ev = (e) => { if (e === 'tonneau' && k) r.max(++n); }; x.image = (dt) => { k = vole(); if (x.v.ground) n = 0; return (x.p = Math.max(x.p, r.rend(dt) / 2)) >= 1; }; } },
+    suivre(x, R) { salto(x, R, 2); } },
   { id: 'chaudiere-4', map: 'chaudiere', traite: true, titre: 'Plus haut que le feu', texte: 'Dépasser le col de 400 m, sans KO ni refuge.', prix: 400,
     suivre(x, R) { atteindre(x, R.col + 400); } },
+  /* ----- La Grande Horloge ----- */
+  { id: 'horloge-1', map: 'horloge', titre: 'Entre le tic et le tac', texte: 'Traverser Les Balanciers sans se cogner à un seul pendule.', prix: 80,
+    suivre(x, R) { const rate = traverser(x, R.zone(/balancier/, 0.24, 0.36)); x.ev = (k, e) => { if (k === 'choc' && e.sol?.kind === 'lentille') rate(); }; } },
+  { id: 'horloge-2', map: 'horloge', titre: 'L\'aiguille sans la botte', texte: 'Traverser la section de L\'Aiguille en moins de 28 secondes, en roulant sur la grande aiguille.', prix: 200,
+    suivre(x, R) { // le chronomètre part à l'entrée de la section
+      const z = R.zone(/aiguille/, 0.74, 0.85), o = R.T.solids.find((q) => q.kind === 'aiguille' && q.s < R.col); let t0 = R.W.t, dessus = !o; traverser(x, z, () => R.W.t - t0 < 28);
+      const f = x.image; x.image = () => { if (x.v.p[0] < z[0]) { t0 = R.W.t; dessus = !o; } else if (o && x.v.wheels.some((q) => q.on && q.sol === o)) dessus = true; return f() && dessus; };
+    } },
+  { id: 'horloge-3', map: 'horloge', titre: 'Le coucou prend son envol', texte: 'S\'envoler au grand ressort, franchir 30 m d\'un bond et se reposer sans KO.', prix: 160,
+    suivre(x, R) { bond(x, 30, R.T.fields.some((f) => f.s0 < R.col) && (() => R.champ(x.v).x > 0)); } },
+  { id: 'horloge-4', map: 'horloge', traite: true, titre: 'Ponctuel comme un Suisse', texte: 'Atteindre le col en moins de 3 min 45, sans KO ni refuge.', prix: 400,
+    suivre(x, R) { atteindre(x, R.col, () => R.jeu.elapsed < 225); } },
   /* ----- cordée ----- */
   { id: 'cordee-1', coop: true, titre: 'Chacun sa plaque', texte: 'Ouvrir une porte à deux, chacun sur sa plaque.', prix: 80,
     suivre(x, R) { x.ev = (k, e) => k === 'declenche' && R.debout() && R.T.gates.some((g) => g.id === e.id); } },
@@ -108,9 +150,9 @@ const FICHES = [
     suivre(x, R) { x.ev = (k, e) => k === 'bidon' && R.W.coop && R.miens.includes(e.i) && !!R.cars[1 - e.i].ko; } },
   { id: 'cordee-3', coop: true, titre: 'Dépanneuse des cimes', texte: 'Tracter son équipier sur 300 m, corde tendue, toutes parties confondues.', prix: 160,
     suivre(x, R) { const avant = +save.defis[x.d.id] || 0; x.p = avant; x.image = () => (x.p = avant + R.miens.reduce((s, i) => s + R.cars[i].stat.tow, 0) / 300) >= 1; } },
-  { id: 'cordee-4', coop: true, titre: 'La corde ou rien', texte: 'Gravir à deux une pente de 45 % ou plus, de bas en haut, sans décrocher la corde.', prix: 160,
+  { id: 'cordee-4', coop: true, titre: 'La corde ou rien', texte: 'Gravir à deux une pente de 40 % ou plus, de bas en haut, sans décrocher la corde.', prix: 160,
     suivre(x, R) { // les deux étaient encordés au pied du mur et le sont encore en haut
-      const M = R.murs(0.45, 12); let bas = null; x.coupe = () => { bas = null; };
+      const M = R.murs(0.4, 12); let bas = null; x.coupe = () => { bas = null; };
       x.image = () => {
         if (!R.W.rope.on || !R.debout()) { bas = null; return false; } const p = R.cars.map((v) => v.p[0]); bas = bas ? bas.map((b, i) => Math.min(b, p[i])) : p;
         const s0 = Math.max(...bas), s = Math.min(...p); for (const [a, b] of M) if (a >= s0 && s > a) { x.p = Math.max(x.p, Math.min(1, (s - a) / (b - a))); if (s >= b) return true; } return false;

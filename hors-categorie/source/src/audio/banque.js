@@ -213,7 +213,7 @@ const BOUCLES = {
 
 const ESPACES = { // réverbérations par lieu
   meleze: { d: 1.5, aigu: 0.45, echos: [[0.17, 0.35], [0.31, 0.2]] }, marees: { d: 1.1, aigu: 0.5, echos: [[0.09, 0.25]] }, carriere: { d: 1.8, aigu: 0.55, echos: [[0.13, 0.6], [0.24, 0.4], [0.39, 0.25]] },
-  seracs: { d: 2.4, aigu: 0.85, echos: [[0.07, 0.4], [0.19, 0.3]] }, chaudiere: { d: 2.1, aigu: 0.2, echos: [[0.05, 0.4], [0.11, 0.3]] }, menu: { d: 1.9, aigu: 0.5, echos: [[0.03, 0.2]] },
+  seracs: { d: 2.4, aigu: 0.85, echos: [[0.07, 0.4], [0.19, 0.3]] }, chaudiere: { d: 2.1, aigu: 0.2, echos: [[0.05, 0.4], [0.11, 0.3]] }, orgues: { d: 1.9, aigu: 0.5, echos: [[0.15, 0.55], [0.29, 0.35], [0.46, 0.2]] }, lanternes: { d: 1.3, aigu: 0.35, echos: [[0.08, 0.25]] }, horloge: { d: 2.2, aigu: 0.6, echos: [[0.1, 0.4], [0.21, 0.25]] }, menu: { d: 1.9, aigu: 0.5, echos: [[0.03, 0.2]] },
 };
 const DUREE_FONDU = 0.03;
 /** Calcule un son d'après sa clé, par exemple 'guitare:57', 'power:45', 'nappe:super:60', 'perc:taiko:1', 'choc:bois:2', 'fx:porte', 'boucle:vent', 'moteur:{json}', 'espace:seracs:48000'. */

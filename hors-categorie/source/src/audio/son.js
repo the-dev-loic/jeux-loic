@@ -96,4 +96,4 @@ export class Son {
   /** Plaques des portes à deux : un déclic quand on les presse. */
   portes(W, s) { for (const g of W.terrain.gates || []) { if (Math.abs(g.s - s) > 45 || W.fired[g.id] !== undefined) continue; for (const k of ['g', 'd']) { const h = W.held[g.id + k], on = h ? h[0] || h[1] : 0; if (on && !this.plaques[g.id + k]) { const q = this.place(g.s - g.plate, k === 'g' ? -2 : 2); this.T.coup('fx:declic', { g: 0.45 * q.att, pan: q.pan, prio: 2 }); this.T.note('celesta', this.M.ton.no(k === 'g' ? 0 : 2, 1), { g: 0.16, d: 0.4, fin: 0.4 }); } this.plaques[g.id + k] = on; } } }
 }
-const ESPACES = ['meleze', 'marees', 'carriere', 'seracs', 'chaudiere'];
+const ESPACES = ['meleze', 'marees', 'carriere', 'seracs', 'chaudiere', 'orgues', 'lanternes', 'horloge'];

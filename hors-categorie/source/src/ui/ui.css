@@ -84,7 +84,7 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;background:var(--encre);
   .chiffres{justify-content:space-between;gap:10px}.chiffre dd{font-size:30px}.mots{font-size:18px}.affiche .actions{flex-direction:row}.rangee>.actions{flex-wrap:wrap}.actions .grande{flex:1 1 100%}.actions .carre{flex:1 1 0}.cols .pousse{top:calc(74px + var(--sh));height:54px}
 }
 @media(max-height:700px) and (max-aspect-ratio:105/100){.mots .piege,.resultats .primes,.pilote{display:none}.fiche{gap:7px}.atout-f{font-size:16px;line-height:1.12}.chiffre dd{font-size:26px}.texte{gap:6px}.actions .fleche.grande{min-height:60px}}
-@media(max-width:560px){.entete .repere{width:auto;min-width:27px;pointer-events:none}}
+@media(max-width:560px){.entete>*{flex:none}.entete .reperes{flex:1 1 0;min-width:0;justify-content:center}.entete .repere{flex:1 1 0;width:auto;min-width:0;max-width:27px;pointer-events:none}.entete .repere i{width:min(17px,100% - 3px)}}
 @media(max-width:400px){.fleche.grande{font-size:clamp(34px,11.4vw,46px);padding-right:calc(var(--bec) + 8px)}}
 @media(max-width:359px){.cols .entete .bourse{display:none}.cellules{grid-template-columns:1fr 1fr!important}}
 @media(max-height:480px){.fiche{gap:7px!important;padding-top:calc(14px + var(--sh))!important}.resultats .primes{display:none}.fiche .fleche.grande{min-height:56px;font-size:36px}.atout-f{font-size:17px;line-height:1.12}.texte{padding-bottom:calc(12px + var(--sb));gap:10px}.affiche .piege{display:none}.chiffre dd{font-size:28px}.actions .fleche.grande{min-height:56px;font-size:38px}.cols .pousse{top:70px;height:52px}}

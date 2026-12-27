@@ -30,5 +30,8 @@ export const TECHNO = {
   marees: style(145, 'eolien', 'F', ['0_00_0_30_00_7_0', '0_00_0_30_05_7_2'], { ressac: partout({ maracas: 'xoXoxoXo' }, 0.067, -0.3) }),
   carriere: style(152, 'phrygien', 'D', ['0000_010_000_310', '0000_010_007_310'], { forge: partout({ enclume: ['..x....x..x.....', '..x....x..x..x.x'], tic: 'x,o,' }, 0.119, -0.28, 0.24) }),
   seracs: style(148, 'eolien', 'E', ['0_70_0_70_30_0_2', '0_70_0_70_50_0_3'], { celesta: { i: 'celesta', g: 0.103, pan: 0.4, mou: 0.3, joue: selon({ doux: arpege(['0.2.4.32', '.2.4.3.5'], { oct: 1, pas: 0.5, lie: 2 }), monte: null }) } }),
+  orgues: style(148, 'phrygien', 'E', ['0_00_010_00_0_10', '0_00_010_03_0_10'], { galop: partout({ maracas: 'X.xoX.xo', tom: ['......x.......x.', '......x...x...xx'] }, 0.12, -0.3) }),
+  lanternes: style(145, 'dorien', 'F', ['00_30_00_70_0_30', '00_30_00_70_5_32'], { lucioles: { i: 'celesta', g: 0.105, pan: 0.4, mou: 0.32, joue: selon({ doux: arpege(['0..3.2.5', '.4..2.5.'], { oct: 1, pas: 0.5, lie: 3 }), monte: null }) } }),
+  horloge: style(154, 'eolien', 'D', ['0_0_0_0_3_0_0_7_', '0_0_0_0_3_0_5_7_'], { tictac: partout({ tic: 'X.o.x.o.', enclume: ['x...............', 'x.......x.......'] }, 0.12, 0.3, 0.2) }),
   chaudiere: style(156, 'phrygien', 'E', ['00010000_0310000', '00010000_0317010'], { peaux: partout({ taiko: '......x.......x.', tom: ['..o..o....o..o..', '..o..o....o.xoxo'] }, 0.264, -0.1) }),
 };
