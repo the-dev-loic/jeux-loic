@@ -13,6 +13,7 @@
   textarea { min-height: 140px; resize: vertical; }
   button { padding: 14px 20px; margin: 0 8px 8px 0; border: 2px solid #1f3a3d; background: #1f3a3d; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
   button:disabled { opacity: .6; cursor: default; }
+  .h-captcha { min-height: 78px; margin-bottom: 20px; }
   [hidden] { display: none; }
   :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 </style>
@@ -31,11 +32,13 @@
     </label>
     <label>Message <textarea name="message" maxlength="5000" required></textarea></label>
     <input type="checkbox" name="botcheck" hidden>
+    <div class="h-captcha" data-sitekey="50b2fe65-b00b-4b9e-ad62-3ba471098be2"></div>
     <button>Envoyer</button>
-    <p>Votre message est transmis par le service Web3Forms.</p>
+    <p>Votre message est transmis par le service Web3Forms et protégé des robots par hCaptcha.</p>
   </form>
   <div id="etat" role="status"></div>
 </main>
+<script src="https://js.hcaptcha.com/1/api.js?hl=fr" async defer></script>
 <script>
   // Clé Web3Forms, liée à l'adresse qui reçoit les messages. Elle peut être publique.
   const CLE = "74574f98-53a3-4bc1-9304-c1636634213e";
@@ -47,6 +50,12 @@
   formulaire.addEventListener("submit", async e => {
     e.preventDefault();
     const donnees = new FormData(formulaire);
+    if (!donnees.get("h-captcha-response")) {
+      etat.textContent = window.hcaptcha
+        ? "Cochez d'abord la case « Je suis un être humain »."
+        : "La vérification anti-robots ne s'est pas chargée. Rechargez la page.";
+      return;
+    }
     donnees.append("access_key", CLE);
     donnees.append("subject", `[Jeux Loic] ${donnees.get("sujet")}`);
     donnees.append("from_name", donnees.get("nom"));
@@ -59,7 +68,9 @@
       formulaire.hidden = true;
       etat.textContent = "Merci, votre message est envoyé.";
     } catch {
-      etat.textContent = "Le message n'est pas parti. Votre texte est conservé : réessayez dans un instant.";
+      // Un jeton hCaptcha ne sert qu'une fois.
+      window.hcaptcha?.reset();
+      etat.textContent = "Le message n'est pas parti. Votre texte est conservé : cochez à nouveau la case et réessayez.";
     } finally {
       bouton.disabled = false;
     }
