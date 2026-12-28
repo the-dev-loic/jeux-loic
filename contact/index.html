@@ -7,21 +7,21 @@
   body { margin: 0; min-height: 100vh; box-sizing: border-box; padding: 6vh 24px 48px; background: #f4b13e; color: #1f3a3d; font: 18px/1.5 system-ui, sans-serif; }
   main { max-width: 640px; margin: auto; }
   h1 { font-size: clamp(40px, 10vw, 68px); line-height: 1; margin: 16px 0 32px; }
-  h2 { font-size: 24px; margin: 40px 0 8px; }
   a { color: inherit; }
   label { display: block; margin-bottom: 20px; font-weight: 600; }
   input, select, textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 12px; border: 2px solid #1f3a3d; border-radius: 0; background: #fff; color: #1f3a3d; font: inherit; font-weight: 400; }
   textarea { min-height: 140px; resize: vertical; }
   button { padding: 14px 20px; margin: 0 8px 8px 0; border: 2px solid #1f3a3d; background: #1f3a3d; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-  button.second { background: transparent; color: #1f3a3d; }
+  button:disabled { opacity: .6; cursor: default; }
+  [hidden] { display: none; }
   :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-  pre { margin: 0; padding: 16px; background: #fff; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 <main>
   <a href="../">Retour aux jeux</a>
   <h1>Contact</h1>
   <form id="formulaire">
     <label>Nom <input name="nom" autocomplete="name" maxlength="80" required></label>
+    <label>Votre e-mail, pour vous répondre <input type="email" name="email" autocomplete="email" maxlength="120" required></label>
     <label>Sujet
       <select name="sujet">
         <option>Signaler un bug</option>
@@ -29,56 +29,39 @@
         <option>Autre</option>
       </select>
     </label>
-    <label>Message <textarea name="message" maxlength="1000" required></textarea></label>
-    <button>Ouvrir dans ma messagerie</button>
-    <button type="button" class="second" id="copier">Copier le texte</button>
-    <div id="etat" role="status"></div>
+    <label>Message <textarea name="message" maxlength="5000" required></textarea></label>
+    <input type="checkbox" name="botcheck" hidden>
+    <button>Envoyer</button>
+    <p>Votre message est transmis par le service Web3Forms.</p>
   </form>
-  <h2>Aperçu de l'e-mail</h2>
-  <pre id="apercu"></pre>
+  <div id="etat" role="status"></div>
 </main>
 <script>
-  // Adresse qui reçoit les messages. Visible de tous une fois en ligne.
-  const DESTINATAIRE = "loicroux@icloud.com";
+  // Clé Web3Forms, liée à l'adresse qui reçoit les messages. Elle peut être publique.
+  const CLE = "";
 
   const formulaire = document.getElementById("formulaire");
-  const apercu = document.getElementById("apercu");
+  const bouton = formulaire.querySelector("button");
   const etat = document.getElementById("etat");
 
-  function composer() {
-    const { nom, sujet, message } = Object.fromEntries(new FormData(formulaire));
-    return {
-      objet: `[Jeux Loic] ${sujet}`,
-      corps: `Bonjour Loic,\n\n${message.trim() || "(votre message)"}\n\nCordialement,\n${nom.trim() || "(votre nom)"}`
-    };
-  }
-
-  function afficher() {
-    const { objet, corps } = composer();
-    apercu.textContent = `Objet : ${objet}\n\n${corps}`;
-    etat.textContent = "";
-  }
-
-  formulaire.addEventListener("input", afficher);
-
-  formulaire.addEventListener("submit", e => {
+  formulaire.addEventListener("submit", async e => {
     e.preventDefault();
-    const { objet, corps } = composer();
-    // Les retours à la ligne d'un mailto doivent être en CRLF.
-    const texte = corps.replace(/\r?\n/g, "\r\n");
-    location.href = `mailto:${DESTINATAIRE}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(texte)}`;
-    etat.textContent = "Rien ne s'ouvre ? Copiez le texte et collez-le dans votre messagerie.";
-  });
-
-  document.getElementById("copier").addEventListener("click", async () => {
-    if (!formulaire.reportValidity()) return;
+    const donnees = new FormData(formulaire);
+    donnees.append("access_key", CLE);
+    donnees.append("subject", `[Jeux Loic] ${donnees.get("sujet")}`);
+    donnees.append("from_name", donnees.get("nom"));
+    bouton.disabled = true;
+    etat.textContent = "Envoi en cours...";
     try {
-      await navigator.clipboard.writeText(apercu.textContent);
-      etat.textContent = "Texte copié.";
+      const reponse = await fetch("https://api.web3forms.com/submit", { method: "POST", body: donnees });
+      const resultat = await reponse.json();
+      if (!reponse.ok || !resultat.success) throw new Error(resultat.message);
+      formulaire.hidden = true;
+      etat.textContent = "Merci, votre message est envoyé.";
     } catch {
-      etat.textContent = "Copie impossible : sélectionnez l'aperçu à la main.";
+      etat.textContent = "Le message n'est pas parti. Votre texte est conservé : réessayez dans un instant.";
+    } finally {
+      bouton.disabled = false;
     }
   });
-
-  afficher();
 </script>
