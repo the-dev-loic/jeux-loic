@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Tour à tour",
+  "short_name": "Tour à tour",
+  "description": "Fais glisser les bandes du phare, aligne les + et les ×, allume. Se joue à une main, hors connexion.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ff6b57",
+  "theme_color": "#ff6b57",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-masque-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

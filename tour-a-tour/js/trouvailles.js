@@ -1,0 +1,53 @@
+// Les trouvailles : effets permanents pendant une traversée. rare : 1 courante, 2 rare, 3 très rare.
+// base(e, v) : s'ajoute à la lampe dans la voie v. fin(p, e, v, x) : change la puissance en haut de la tour ; x = { pile, m, vise }.
+// crans(e), tourne(e, ev) au début d'un tour, mort(e, m, ev), prise(t) quand on la reçoit, matin(t) après une nuit gagnée.
+const plus = (x) => x.pile.filter((c) => c && c.t.k === 'plus');
+export const TROUVAILLES = {
+  ampoule: { nom: 'Grosse ampoule', rare: 1, texte: 'Lampe +4.', base: () => 4 },
+  boussole: { nom: 'Boussole', rare: 1, texte: '+8 dans la voie du milieu.', base: (e, v) => v === 2 ? 8 : 0 },
+  jetees: { nom: 'Jetées', rare: 1, texte: '+6 dans les deux voies du bord.', base: (e, v) => v === 0 || v === 4 ? 6 : 0 },
+  foyers: { nom: 'Double foyer', rare: 1, texte: '+6 dans la deuxième et la quatrième voie.', base: (e, v) => v % 2 ? 6 : 0 },
+  collection: { nom: 'Vitrine', rare: 1, texte: 'Lampe +1 par trouvaille, celle-ci comprise.', base: (e) => e.trouvailles.length },
+  econome: { nom: 'Économe', rare: 1, texte: 'Chaque cran gardé ajoute 3 à la lampe pour ce tour.', base: (e) => 3 * Math.max(0, e.crans - e.depense()) },
+  cahier: { nom: 'Cahier de quart', rare: 1, texte: 'Tous les 2 monstres tués, lampe +1 jusqu’au matin.', base: (e) => Math.floor(e.tues / 2) },
+  poli: { nom: 'Verre poli', rare: 1, texte: 'Chaque case + compte 1 de plus.' },
+  vigie: { nom: 'Vigie', rare: 1, texte: 'Lampe +2. Tu vois les monstres deux tours à l’avance.', base: () => 2 },
+  triptyque: { nom: 'Triptyque', rare: 1, texte: '+5 partout si au moins 3 voies ont un monstre.', base: (e) => e.voiesPrises() >= 3 ? 5 : 0 },
+  briselames: { nom: 'Brise-lames', rare: 1, texte: 'Chaque coup casse une vitre de moins, une au minimum.' },
+  vitrier: { nom: 'Mastic', rare: 1, texte: 'Répare 3 vitres après chaque nuit.', matin: (t) => t.reparer(3) },
+  filet: { nom: 'Filet', rare: 1, texte: 'Un monstre tué à 4 pas ou plus donne 1 éclat.', mort(e, m, ev) { if (m.pas >= 4) e.gagner(1, ev, m); } },
+  hamecon: { nom: 'Hameçon', rare: 1, texte: 'Le premier monstre tué chaque nuit donne 5 éclats.', mort(e, m, ev) { if (e.tues === 1) e.gagner(5, ev, m); } },
+  tirelire: { nom: 'Tirelire', rare: 1, texte: 'Après chaque nuit, 1 éclat par tranche de 8, 6 au plus.', matin: (t) => { t.eclats += Math.min(6, Math.floor(t.eclats / 8)); } },
+  corne: { nom: 'Corne de brume', rare: 1, texte: 'Chaque nuit, le premier monstre qui atteint le phare est renvoyé à 3 pas.' },
+  marteau: { nom: 'Marteau', rare: 1, texte: 'Les carapaces comptent moitié moins.' },
+  blanche: { nom: 'Café noir', rare: 1, texte: '3 crans de plus au premier tour de chaque nuit.', crans: (e) => e.tour === 1 ? 3 : 0 },
+  fetiche: { nom: 'Trèfle', rare: 1, texte: 'Les dés ne font jamais moins de la moitié de leur maximum.' },
+
+  sablier: { nom: 'Sablier', rare: 2, texte: 'Un cran de plus à chaque tour.', crans: () => 1 },
+  huile: { nom: 'Burette', rare: 2, texte: 'La bande du bas tourne gratuitement.' },
+  girouette: { nom: 'Girouette', rare: 2, texte: 'La bande du haut tourne d’une case gratuitement.' },
+  metronome: { nom: 'Métronome', rare: 2, texte: 'Un tour sur 3, tous les rayons comptent double.', fin: (p, e) => e.tour % 3 ? p : p * 2 },
+  lest: { nom: 'Lest', rare: 2, texte: 'Si tu ne touches à aucune bande, tous les rayons comptent double.', fin: (p, e) => e.depense() ? p : p * 2 },
+  echo: { nom: 'Écho', rare: 2, texte: '×2 dans une voie qui a deux cases identiques.', fin(p, e, v, x) { const s = x.pile.filter(Boolean).map((c) => c.t.k + c.t.v); return new Set(s).size < s.length ? p * 2 : p; } },
+  solitaire: { nom: 'Solitaire', rare: 2, texte: '×3 si une seule voie a des monstres.', fin: (p, e) => e.voiesPrises() === 1 ? p * 3 : p },
+  derniere: { nom: 'Dernier carreau', rare: 2, texte: '×2 partout quand il reste 6 vitres ou moins.', fin: (p, e) => e.vitres <= 6 ? p * 2 : p },
+  reservoir: { nom: 'Bidon d’huile', rare: 2, texte: 'Lampe +1 pour toujours après chaque nuit.', matin: (t) => { t.lampe++; } },
+  glacier: { nom: 'Pic à glace', rare: 2, texte: 'Un monstre gelé au tour d’avant prend le double.' },
+  pelle: { nom: 'Pelle à charbon', rare: 2, texte: 'Les brûlures valent la moitié du rayon au lieu du quart.' },
+  debout: { nom: 'Vent debout', rare: 2, texte: 'Un monstre repoussé perd aussi un quart de ses vies.' },
+  ricochet: { nom: 'Ricochet', rare: 2, texte: 'Quand un rayon tue, ce qu’il en reste part aussi dans les voies voisines.' },
+  catalogue: { nom: 'Catalogue', rare: 2, texte: 'Une case de plus au choix après chaque nuit.' },
+  presse: { nom: 'Presse', rare: 2, texte: 'Dans une voie avec deux × ou plus, chaque × compte 1 de plus.' },
+  pure: { nom: 'Ligne claire', rare: 2, texte: '×2 dans une voie qui n’a que des +, trois au moins.', fin(p, e, v, x) { const l = x.pile.filter(Boolean); return l.length >= 3 && l.every((c) => c.t.k === 'plus') ? p * 2 : p; } },
+  large: { nom: 'Carte du large', rare: 2, texte: '×2 contre un monstre à 5 pas.', fin: (p, e, v, x) => x.vise && x.vise.pas >= 5 ? p * 2 : p },
+  portant: { nom: 'Bout portant', rare: 2, texte: '×3 contre un monstre à 1 pas.', fin: (p, e, v, x) => x.vise && x.vise.pas === 1 ? p * 3 : p },
+  courant: { nom: 'Courant d’air', rare: 2, texte: '×2 dans une voie qui a deux cases vides ou plus.', fin: (p, e, v, x) => x.pile.filter((c) => !c).length >= 2 ? p * 2 : p },
+  bric: { nom: 'Bric-à-brac', rare: 2, texte: '×2 dans une voie qui a deux cases à effet ou plus.', fin: (p, e, v, x) => x.pile.filter((c) => c && c.art).length >= 2 ? p * 2 : p },
+
+  coeur: { nom: 'Cœur de verre', rare: 3, texte: '×2 partout, mais tes vitres maximum sont divisées par deux.', prise(t) { t.vitresMax = Math.ceil(t.vitresMax / 2); t.vitres = Math.min(t.vitres, t.vitresMax); }, fin: (p) => p * 2 },
+  escalier: { nom: 'Escalier', rare: 3, texte: '×3 dans une voie où au moins 3 cases + grandissent de bas en haut.', fin(p, e, v, x) { const l = plus(x); for (let i = 1; i < l.length; i++) if (l[i].t.v <= l[i - 1].t.v) return p; return l.length >= 3 ? p * 3 : p; } },
+  secours: { nom: 'Carreau de secours', rare: 3, texte: 'Une fois par traversée, tu survis avec une vitre.' },
+  ecluse: { nom: 'Écluse', rare: 3, texte: 'Tourner une bande ne coûte jamais plus de 2 crans.' },
+  retard: { nom: 'Réveil cassé', rare: 3, texte: 'Un tour sur 4, les monstres n’avancent pas.' },
+};
+for (const k in TROUVAILLES) TROUVAILLES[k].k = k;
