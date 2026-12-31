@@ -49,7 +49,7 @@ export class VueNuit {
   mesurer() {
     const W = this.el.clientWidth, H = this.el.clientHeight, u = this.u = W / 390, R = this.e.bandes.length, bh = borne((H / u - 181 - 385) / R, 39, 61);
     this.el.style.setProperty('--bh', bh * u + 'px'); this.LW = 68 * u; const haut = this.el.querySelector('.tete').getBoundingClientRect().height; this.HM = this.mer.clientHeight;
-    this.haut = Math.max(haut + 30 * u, 60 * u); this.pas = (this.HM - this.haut - 15 * u) / LOIN; this.S = Math.min(74 * u, this.pas * 1.32);
+    this.haut = Math.max(haut + 30 * u, 60 * u); this.pas = (this.HM - this.haut - 15 * u) / LOIN; this.S = Math.min(71 * u, this.pas * 1.08);
     const v = this.mer.querySelector('.vagues'); v.setAttribute('viewBox', `0 0 ${W} ${this.HM}`); v.innerHTML = Array.from({ length: LOIN }, (_, i) => { const y = this.haut + (i + 1) * this.pas - 4 * u; let d = ''; for (let x = -10; x <= W + 10; x += 6) d += (d ? 'L' : 'M') + x + ' ' + (y + 3.4 * u * Math.sin((x / u + i * 19) / 7.2)).toFixed(1); return `<path d="${d}"/>`; }).join('');
     const c = this.toile, k = Math.min(2, devicePixelRatio || 1); c.width = W * k; c.height = this.HM * k; this.ctx = c.getContext('2d'); this.ctx.scale(k, k);
     [...this.fen.children].forEach((f, i) => { f.style.left = this.X(i) + 'px'; });
@@ -113,17 +113,18 @@ export class VueNuit {
   // ---------- les bêtes
   creer(m) {
     const l = largeur(m.k), d = MONSTRES[m.k], k = (l > 1 ? this.LW : this.S * (d.taille || 1) * (m.gros ? 1.22 : 1)) / 100, [nx, ny] = nombre(m.k), vb = boite(m.k).split(' ').map(Number), yj = l > 1 ? nombre(m.k)[2] * .5 : 16;
-    const el = html(`<div class="bete" data-id="${m.id}"><div class="flotte" style="animation-delay:-${(m.id * .37 % 2.6).toFixed(2)}s"><svg class="b" viewBox="${vb.join(' ')}" style="width:${vb[2] * k}px;height:${vb[3] * k}px;left:${vb[0] * k}px;top:${vb[1] * k}px">${dessin(m.k)}<g class="extra"></g><text x="${nx}" y="0"></text><g class="jauge"><rect x="${nx - 19}" y="${ny + yj}" width="38" height="5" rx="2.500" fill="var(--clair)" opacity=".32"/><rect class="plein" x="${nx - 19}" y="${ny + yj}" width="38" height="5" rx="2.500" fill="var(--clair)"/></g></svg><div class="marques" style="top:${(l > 1 ? 58 : 44) * k}px"></div></div></div>`);
+    const el = html(`<div class="bete" data-id="${m.id}"><div class="flotte" style="animation-delay:-${(m.id * .37 % 2.6).toFixed(2)}s"><svg class="b" viewBox="${vb.join(' ')}" style="width:${vb[2] * k}px;height:${vb[3] * k}px;left:${vb[0] * k}px;top:${vb[1] * k}px">${dessin(m.k)}<g class="extra"></g><text x="${nx}" y="0"></text><g class="jauge"><rect x="${nx - 19}" y="${ny + yj}" width="38" height="5" rx="2.500" fill="var(--clair)" opacity=".32"/><rect class="plein" x="${nx - 19}" y="${ny + yj}" width="38" height="5" rx="2.500" fill="var(--clair)"/></g></svg><div class="pastilles" style="top:${l > 1 ? 58 * k : -.54 * this.S}px"><b class="menace" hidden>−${d.atq}</b><span class="marques"></span></div></div></div>`);
     if (d.sens) el.querySelector('.extra').innerHTML = '<path class="fleche" d="M-10 0L8 0M0-8L8 0L0 8" fill="none" stroke="var(--clair)" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>';
     if (m.k === 'roi') el.querySelector('.extra').innerHTML = [0, 1, 2].map((i) => `<circle class="point" cx="${(i - 1) * 88}" cy="-6" r="13" fill="none" stroke="var(--clair)" stroke-width="4"/>`).join('');
     el.addEventListener('click', () => { if (!this.occupe) { const x = this.e.monstres.find((y) => y.id === m.id); if (x) this.direBete(x); } });
-    el.svg = el.querySelector('svg'); el.txt = el.querySelector('text'); el.k = m.k; el.pos = this.place(m); el.style.transform = `translate3d(${el.pos[0]}px,${el.pos[1]}px,0)`; this.betes.append(el); this.B.set(m.id, el); this.chiffrer(el, m.pv); return el;
+    el.svg = el.querySelector('svg'); el.txt = el.querySelector('text'); el.k = m.k; el.pos = this.place(m); el.style.transform = `translate3d(${el.pos[0]}px,${el.pos[1]}px,0)`; this.betes.append(el); this.B.set(m.id, el); el.style.zIndex = 12 - 2 * m.pas - (l > 1 ? 1 : 0); this.chiffrer(el, m.pv); return el;
   }
-  chiffrer(el, n) { const s = nb(Math.max(0, n)), [x, y, c] = nombre(el.k), t = c * [1, 1, 1, .84, .68, .58, .5][Math.min(6, s.length)] / Math.min(1, MONSTRES[el.k].taille || 1); el.txt.textContent = s; el.txt.setAttribute('font-size', t.toFixed(1)); el.txt.setAttribute('y', (y + t * .36).toFixed(1)); el.n = n; }
+  chiffrer(el, n) { const s = nb(Math.max(0, n)), [x, y, c] = nombre(el.k), t = c * [1, 1, 1, .84, .68, .58, .5][Math.min(6, s.length)] * (largeur(el.k) > 1 ? 1 : 1.04) / Math.min(1, MONSTRES[el.k].taille || 1); el.txt.textContent = s; el.txt.setAttribute('font-size', t.toFixed(1)); el.txt.setAttribute('y', (y + t * .36).toFixed(1)); el.n = n; }
   marquer(el, m) {
+    el.style.zIndex = 12 - 2 * m.pas - (largeur(m.k) > 1 ? 1 : 0);
     const e = this.e, l = []; if (m.arm) l.push(icone('rempart', 11) + nb(m.arm)); if (m.coque) l.push(icone('refuge', 11)); if (m.gele === e.tour - 1 && m.gel !== 1 && 0) l.push(icone('gel', 11)); if (m.feu) l.push(icone('braise', 11) + nb(m.feu)); if (m.gros) l.push(icone('chef', 11));
     if (m.vague) l.push(icone(m.vague > 0 ? 'suite' : 'retour', 11) + 'vague'); const d = MONSTRES[m.k], tous = m.tous || d.tous; if (tous > 1 && !d.chef) { const r = tous - (m.age || 0) % tous; if (r > 1) l.push(icone('sablier', 11)); }
-    const z = el.querySelector('.marques'), h = l.map((x) => `<i>${x}</i>`).join(''); if (z.innerHTML !== h) z.innerHTML = h; z.style.translate = m.pas === 1 ? `0 ${-12 * this.u}px` : '';
+    const z = el.querySelector('.marques'), h = l.map((x) => `<i>${x}</i>`).join(''); if (z.innerHTML !== h) z.innerHTML = h;
     const f = el.querySelector('.fleche'); if (f) { f.setAttribute('transform', `translate(${m.sens * 40} 34) rotate(${m.sens > 0 ? 45 : 135})`); el.querySelector('.corps').setAttribute('transform', m.sens > 0 ? 'scale(-1 1)' : ''); el.txt.setAttribute('x', nombre(m.k)[0] * (m.sens > 0 ? -1 : 1)); }
     el.querySelectorAll('.point').forEach((c, i) => c.setAttribute('fill', i === m.faible ? 'var(--clair)' : 'none'));
   }
@@ -143,7 +144,7 @@ export class VueNuit {
     const e = this.e, p = this.p = e.prevoir(), reste = e.reste(), u = this.u;
     p.L.forEach((l, v) => { const f = this.fen.children[v], s = nb(l.p), m = e.premier(v); f.textContent = s; f.style.fontSize = [24, 26, 26, 23, 19, 17, 15][Math.min(6, s.length)] * u + 'px'; f.className = l.ombre ? 'ombre' : m ? '' : 'seule'; });
     this.viseurs.innerHTML = p.L.map((l, v) => { const m = e.premier(v); if (!m || !l.p) return ''; const y = this.place(m)[1] + (largeur(m.k) > 1 ? 34 * u : this.S * .42); return `<i class="viseur ${p.vies[m.id] <= 0 ? 'mortel' : ''}" style="left:${this.X(v)}px;height:${Math.max(0, this.HM - y - 6 * u)}px"></i>`; }).join('');
-    for (const m of e.monstres) { const el = this.B.get(m.id); if (!el) continue; const v = p.vies[m.id]; el.classList.toggle('condamne', v <= 0); const b = v > 0 && v < m.pv; el.classList.toggle('blesse', b); if (b) el.querySelector('.plein').setAttribute('width', (38 * v / Math.max(m.max, m.pv)).toFixed(1)); const c = p.coups.filter((x) => x === m.id).length, z = el.querySelector('.menace'); if (c && !z) { const k = this.S / 100; el.firstChild.append(html(`<div class="menace" style="top:${-58 * k}px">−${MONSTRES[m.k].atq}</div>`)); } else if (!c && z) z.remove(); }
+    for (const m of e.monstres) { const el = this.B.get(m.id); if (!el) continue; const v = p.vies[m.id]; el.classList.toggle('condamne', v <= 0); const b = v > 0 && v < m.pv; el.classList.toggle('blesse', b); if (b) el.querySelector('.plein').setAttribute('width', (38 * v / Math.max(m.max, m.pv)).toFixed(1)); el.querySelector('.menace').hidden = !p.coups.includes(m.id); }
     this.moins.textContent = p.vitres < 0 ? '−' + -p.vitres : '';
     const total = Math.min(e.crans, 12); let h = ''; for (let i = 0; i < total; i++) h += `<i class="${i >= reste ? 'pris' : ''}"></i>`; if (this.crans.dataset.h !== h) { this.crans.dataset.h = h; this.crans.innerHTML = h; }
     const bouge = e.bandes.some((b, i) => b.r !== e.r0[i]); if (this.pouv) { if (bouge && !this.annul.isConnected) { this.annul.className = 'annuler petit'; this.crans.append(this.annul); } else if (bouge) this.crans.append(this.annul); else this.annul.remove(); } else this.annul.style.opacity = bouge ? 1 : .35;
@@ -156,7 +157,7 @@ export class VueNuit {
   attendre(ms) { return new Promise((r) => setTimeout(r, this.d(ms))); }
   anim(el, images, ms, o = {}) { return el.animate(images, { duration: Math.max(1, this.d(ms)), easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'none', ...o }).finished.catch(() => {}); }
   async allumer() {
-    const e = this.e; if (this.occupe || e.fini) return; Son.reveiller(); this.occupe = 1; this.vif = 1; this.bouton.disabled = true; this.dire(null); this.viseurs.innerHTML = ''; this.moins.textContent = ''; for (const el of this.B.values()) el.querySelector('.menace')?.remove();
+    const e = this.e; if (this.occupe || e.fini) return; Son.reveiller(); this.occupe = 1; this.vif = 1; this.bouton.disabled = true; this.dire(null); this.viseurs.innerHTML = ''; this.moins.textContent = ''; for (const el of this.B.values()) el.querySelector('.menace').hidden = true;
     const ev = [], avant = e.score || 0; e.jouer(ev); this.dus = (e.score || 0) - avant; this.points = 0; this.o.change?.(e);
     try { await this.raconter(ev); } catch (x) { console.error(x); }
     if (this.mort) return; this.occupe = 0; this.bouton.disabled = false;

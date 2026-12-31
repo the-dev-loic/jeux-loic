@@ -78,6 +78,7 @@ const FORMES = {
     ['p', 'M-62 34L-52 52L-41 38L-30 58L-18 41L-6 60L0 44L6 60L18 41L30 58L41 38L52 52L62 34C40 44 20 46 0 46S-40 44-62 34Z', 'b']] },
 };
 const POISSON = 'M-30 0C-22-17 4-19 18-3L34-16V16L18 3C4 19-22 17-30 0Z';
+const etoile = (n, r1, r2) => { let s = ''; for (let i = 0; i < n * 2; i++) { const r = i % 2 ? r1 : r2, w = i / n * Math.PI - Math.PI / 2; s += (i ? 'L' : 'M') + (r * Math.cos(w)).toFixed(1) + ' ' + (r * Math.sin(w)).toFixed(1); } return s + 'Z'; };
 function couche(c, miroir = '') {
   const [t, a, b, d, e] = c;
   if (t === 'm') return couche(a, ' transform="scale(-1 1)"');
@@ -85,7 +86,18 @@ function couche(c, miroir = '') {
   if (t === 't') return `<path d="${a}" fill="none" stroke="${C[b]}" stroke-width="${d}" stroke-linecap="round" stroke-linejoin="round"${miroir}/>`;
   if (t === 'c') return `<circle cx="${a}" cy="${b}" r="${d}" fill="${C[e]}"/>`;
   if (t === 'g') return `<g transform="translate(${a} ${b}) scale(${d})"><path d="${POISSON}" fill="${N}"/><circle cx="-16" cy="-3" r="3.6" fill="${B}"/></g>`;
-  if (t === 'e') { let s = ''; for (let i = 0; i < a * 2; i++) { const r = i % 2 ? b : d, w = i / a * Math.PI - Math.PI / 2; s += (i ? 'L' : 'M') + (r * Math.cos(w)).toFixed(1) + ' ' + (r * Math.sin(w)).toFixed(1); } return `<path d="${s}Z" fill="${C[e]}" stroke="${C[e]}" stroke-width="3" stroke-linejoin="round"/>`; }
+  if (t === 'e') return `<path d="${etoile(a, b, d)}" fill="${C[e]}" stroke="${C[e]}" stroke-width="3" stroke-linejoin="round"/>`;
+}
+const GRAS = 10;
+/** La même silhouette, plus grasse et couleur de mer, dessinée dessous : deux monstres qui se touchent restent lisibles. */
+function contour(c, miroir = '') {
+  const [t, a, b, d, e] = c, trait = (l) => `stroke="${F}" stroke-width="${l}" stroke-linecap="round" stroke-linejoin="round"`, corps = (x) => x === 'e' || x === 'd';
+  if (t === 'm') return contour(a, ' transform="scale(-1 1)"');
+  if (t === 'p') return corps(b) ? `<path d="${a}" fill="${F}" ${trait(GRAS)}${miroir}/>` : '';
+  if (t === 't') return corps(b) ? `<path d="${a}" fill="none" ${trait(d + GRAS)}${miroir}/>` : '';
+  if (t === 'c') return corps(e) ? `<circle cx="${a}" cy="${b}" r="${d + GRAS / 2}" fill="${F}"/>` : '';
+  if (t === 'g') return `<g transform="translate(${a} ${b}) scale(${d})"><path d="${POISSON}" fill="${F}" ${trait(GRAS / d)}/></g>`;
+  if (t === 'e') return corps(e) ? `<path d="${etoile(a, b, d)}" fill="${F}" ${trait(3 + GRAS)}/>` : '';
 }
 const croix = (x, y, r) => `M${x - r} ${y - r}L${x + r} ${y + r}M${x + r} ${y - r}L${x - r} ${y + r}`;
 const memo = {};
@@ -95,7 +107,7 @@ export const nombre = (k) => FORMES[k].nb;
 export function dessin(k) {
   if (memo[k]) return memo[k]; const f = FORMES[k], w = (f.l3 || 1) * 100, yeux = f.o.map(([x, y, r, simple]) => simple ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${B}"/>` : `<circle cx="${x}" cy="${y}" r="${r}" fill="${B}"/><circle class="pupille" cx="${x}" cy="${y + r * .2}" r="${(r * .5).toFixed(1)}" fill="${N}"/>`).join('');
   const morts = `<path d="${f.o.map(([x, y, r]) => croix(x, y, Math.max(3.6, r * .8))).join('')}" stroke="${B}" stroke-width="${f.l3 ? 6 : 3.6}" stroke-linecap="round" fill="none"/>`;
-  return memo[k] = `<g class="corps">${f.l.map((c) => couche(c)).join('')}<g class="yeux">${yeux}</g><g class="croix">${morts}</g></g>`;
+  return memo[k] = `<g class="corps"><g class="contour">${f.l.map((c) => contour(c)).join('')}</g>${f.l.map((c) => couche(c)).join('')}<g class="yeux">${yeux}</g><g class="croix">${morts}</g></g>`;
 }
 export const boite = (k) => { const w = (FORMES[k].l3 || 1) * 100; return `${-w / 2 - 15} -115 ${w + 30} 185`; };
 /** Image seule (carnet, cartes de cap) : cadrée serré, avec ou sans nombre. */

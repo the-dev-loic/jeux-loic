@@ -52,7 +52,8 @@ export class Nuit {
   dans(m, v) { return v >= m.voie && v < m.voie + this.largeur(m); }
   file_(v) { return this.monstres.filter((m) => this.dans(m, v)).sort((a, b) => a.pas - b.pas); }
   premier(v) { let r = null; for (const m of this.monstres) if (this.dans(m, v) && (!r || m.pas < r.pas)) r = m; return r; }
-  libre(v, pas, sauf) { return v >= 0 && v < VOIES && !this.monstres.some((m) => m !== sauf && m.pas === pas && this.dans(m, v)); }
+  /** Une place est libre si aucun monstre ne l'occupe ; un chef large tient aussi le rang derrière lui. */
+  libre(v, pas, sauf) { return v >= 0 && v < VOIES && !this.monstres.some((m) => m !== sauf && (m.pas === pas || m.pas + 1 === pas && MONSTRES[m.k].l > 1) && this.dans(m, v)); }
   voiesPrises() { let s = 0; for (let v = 0; v < VOIES; v++) if (this.premier(v)) s++; return s; }
 
   // ---------- la lumière
@@ -203,12 +204,14 @@ export class Nuit {
     for (const [w, p] of [[v, LOIN], [v - 1, LOIN], [v + 1, LOIN], [v, LOIN - 1], [v - 1, LOIN - 1], [v + 1, LOIN - 1], [v - 2, LOIN], [v + 2, LOIN]]) if (this.libre(w, p)) return [w, p];
     return null;
   }
+  /** La place voulue si elle est libre, sinon la plus proche au même rang, puis plus au large. */
+  pres(v, pas) { for (let p = pas; p <= LOIN; p++) for (const w of [0, -1, 1, -2, 2, -3, 3, -4, 4]) if (this.libre(v + w, p)) return [v + w, p]; return null; }
   nouveauTour(ev = []) {
     this.tour++; const suite = [];
     if (this.infini) { const I = this.infini; while ((I.fait || 0) < this.tour + 1) { I.fait = (I.fait || 0) + 1; this.file.push(...maree(this, { mer: I.mer, t: I.fait, force: I.force })); } if (this.tour > 1) this.unite = Math.round(I.base * (1 + I.pente * this.tour) ** 1.35); }
     for (const f of this.file) {
       if (f.t > this.tour) { suite.push(f); continue; }
-      const d = MONSTRES[f.k], p = f.pas ? [f.v, f.pas] : this.place(f.v, d.l); if (!p) { suite.push({ ...f, t: this.tour + 1 }); continue; }
+      const d = MONSTRES[f.k], p = f.pas ? this.pres(f.v, f.pas) : this.place(f.v, d.l); if (!p) { suite.push({ ...f, t: this.tour + 1 }); continue; }
       this.naitre(f.k, p[0], p[1], ev, f.plus || {});
     }
     this.file = suite;
