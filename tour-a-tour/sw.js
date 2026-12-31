@@ -1,7 +1,7 @@
 // Rend le jeu jouable sans connexion : à la première visite, tous ses fichiers sont gardés sur l'appareil.
 // Ensuite ils sont servis depuis cette copie, même en mode avion ; une nouvelle version arrive au lancement suivant.
 // CACHE et FICHIERS sont écrits par l'outil de livraison. Le reste du site n'est jamais touché ni gardé.
-const CACHE = 'tour-a-tour-63b6928dbb';
+const CACHE = 'tour-a-tour-072a04091a';
 const FICHIERS = [
   './',
   './icones/icone-180.png',

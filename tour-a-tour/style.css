@@ -9,6 +9,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 b, strong, h1, h2, h3 { font-weight: 700; }
 :focus-visible { outline: calc(3 * var(--u)) solid var(--clair); outline-offset: calc(2 * var(--u)); }
 .ic { display: block; flex: none; }
+/* Languette « Accueil du site » du portofolio : à hauteur du faisceau, là où rien ne se touche. */
+#retour-site { top: 26% !important; }
 #jeu { position: absolute; inset: 0; margin: auto; max-width: calc(100vh * .6); max-width: calc(100dvh * .6); overflow: hidden; }
 [hidden] { display: none !important; }
 
